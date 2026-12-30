@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "ontology": {
+      "command": "ontology-mcp",
+      "args": [
+        "--mode",
+        "implementation",
+        "--root",
+        "<workspace>"
+      ]
+    }
+  }
+}

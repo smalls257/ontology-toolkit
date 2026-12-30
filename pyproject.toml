@@ -1,0 +1,40 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "ontology-toolkit"
+version = "0.1.0"
+description = "Self-contained current-state domain ontology, drift sensor, BFS/TLA+ formal verifier, and MCP harness."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "pydantic>=2.10.0",
+    "pyyaml>=6.0.2",
+    "typer>=0.15.0",
+    "mcp>=1.26.0",
+    "httpx>=0.27.0",
+    "tree-sitter>=0.24.0",
+    "tree-sitter-python>=0.23.0",
+    "tree-sitter-typescript>=0.23.0",
+    "tree-sitter-c-sharp>=0.23.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3.0",
+    "lizard>=1.17.10",
+    "ruff==0.15.7",
+    "import-linter>=2.1",
+]
+
+[project.scripts]
+ont = "ontology_toolkit.cli.main:app"
+ontology-mcp = "ontology_toolkit.mcp.server:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ontology_toolkit"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "scripts/tests"]
+addopts = "--strict-markers"

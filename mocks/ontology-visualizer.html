@@ -1,0 +1,1362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ontology Visual Explorer &amp; Blast-Radius Dashboard — Mock</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body {
+    background-color: #faf8f5;
+    color: #1f2933;
+    font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  .card-surface {
+    background-color: #ffffff;
+    border: 1px solid #e7e2d9;
+  }
+  .lens-tab.active {
+    background-color: #1f2933;
+    color: #faf8f5;
+    border-color: #1f2933;
+  }
+  .map-node {
+    transition: transform 0.16s ease, box-shadow 0.16s ease, opacity 0.2s ease, border-color 0.16s ease;
+  }
+  .map-node:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 18px rgba(31, 41, 51, 0.09);
+  }
+  .map-node.focused {
+    border-color: #0f766e !important;
+    box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.2);
+  }
+  .map-node.blast-origin {
+    border-color: #be123c !important;
+    background-color: #fff1f2 !important;
+    box-shadow: 0 0 0 3px rgba(190, 18, 60, 0.24);
+  }
+  .map-node.blast-hop1 {
+    border-color: #e11d48 !important;
+    background-color: #fff1f2 !important;
+  }
+  .map-node.blast-hop2 {
+    border-color: #d97706 !important;
+    background-color: #fffbeb !important;
+  }
+  .map-node.dimmed {
+    opacity: 0.26;
+  }
+  @keyframes dashFlow {
+    to { stroke-dashoffset: -20; }
+  }
+  .edge-animated {
+    stroke-dasharray: 6 4;
+    animation: dashFlow 0.9s linear infinite;
+  }
+</style>
+</head>
+<body class="antialiased min-h-screen flex flex-col">
+
+<!-- Top Suite Navigation -->
+<div class="bg-[#1f2933] text-[#e4e7eb] text-xs border-b border-[#323f4b]">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-2">
+      <span class="px-2 py-0.5 rounded bg-[#0f766e] text-white font-bold tracking-wide uppercase text-[0.75rem]">Mockup Suite</span>
+      <span class="text-[#cbd2d9]">Software Factory Ontology Toolkit</span>
+    </div>
+    <div class="flex flex-wrap items-center gap-3.5">
+      <a href="../index.html" class="text-[#cbd2d9] hover:text-white transition-colors">Hub</a>
+      <a href="user-journeys.html" class="text-[#cbd2d9] hover:text-white transition-colors">0. Journeys</a>
+      <a href="ontology-visualizer.html" class="text-[#5eead4] font-semibold">1A. Card Lenses</a>
+      <a href="ontology-explorer-constellation.html" class="text-teal-300 hover:text-white font-semibold transition-colors">1B. Constellation</a>
+      <a href="ontology-explorer-blueprint.html" class="text-amber-300 hover:text-white font-semibold transition-colors">1C. Metro &amp; Zoom</a>
+      <a href="mcp-workbench.html" class="text-[#cbd2d9] hover:text-white transition-colors">2. MCP Workbench</a>
+    </div>
+  </div>
+</div>
+
+<!-- Main App Header -->
+<header class="sticky top-0 z-30 border-b border-[#e7e2d9] bg-[#faf8f5]/95 backdrop-blur-sm">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 space-y-3">
+    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2.5">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-[#0f766e] text-white font-bold text-sm">&#x25C8;</span>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-[#1f2933]">Factory Atlas — Visual Ontology Explorer</h1>
+          <span class="text-[0.8125rem] font-semibold px-2.5 py-0.5 rounded-full bg-[#f0fdfa] text-[#0f766e] border border-[#99f6e4]">HEAD @ a81f3c9</span>
+          <span class="text-[0.8125rem] font-semibold px-2.5 py-0.5 rounded-full bg-[#fff1f2] text-[#be123c] border border-[#fecdd3] cursor-pointer" onclick="switchLens('drift')">3 Drift Alerts</span>
+        </div>
+        <p class="text-xs sm:text-sm text-[#52606d] mt-0.5">Human-first visual lenses: causal neighborhoods, bounded-context blast radius, observed-vs-normative drift, and plain-English decision history.</p>
+      </div>
+
+      <!-- Quick Concept Jump & Search -->
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="relative">
+          <input id="entitySearch" type="text" oninput="handleSearch(this.value)" placeholder="Jump to entity, service, ADR, alias..." class="w-64 sm:w-72 text-xs px-3 py-2 rounded-lg border border-[#d6d0c4] bg-white text-[#1f2933] focus:outline-none focus:border-[#0f766e]">
+          <div id="searchResults" class="hidden absolute right-0 mt-1 w-80 bg-white border border-[#e7e2d9] rounded-xl shadow-lg z-50 max-h-64 overflow-y-auto divide-y divide-[#f0ebe1]"></div>
+        </div>
+        <select id="contextFilter" onchange="handleContextFilter(this.value)" class="text-xs px-2.5 py-2 rounded-lg border border-[#d6d0c4] bg-white text-[#1f2933]">
+          <option value="all">All Bounded Contexts (4)</option>
+          <option value="billing">Billing &amp; Ledger</option>
+          <option value="checkout">Checkout &amp; Orders</option>
+          <option value="identity">Identity &amp; Tenancy</option>
+          <option value="platform">Platform &amp; Messaging</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- 4 Comprehension Lenses -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+      <nav class="flex flex-wrap gap-1.5" aria-label="Visualization Lenses">
+        <button onclick="switchLens('neighborhood')" id="lens-btn-neighborhood" class="lens-tab active px-3.5 py-1.5 rounded-lg text-xs font-semibold border border-[#e7e2d9] transition-colors">
+          1. Concept Neighborhood <span class="opacity-75 font-normal">(Easy 1-Hop Flow)</span>
+        </button>
+        <button onclick="switchLens('map')" id="lens-btn-map" class="lens-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold border border-[#e7e2d9] bg-white text-[#3e4c59] hover:bg-[#f1ede6] transition-colors">
+          2. Bounded-Context Map &amp; Blast Radius
+        </button>
+        <button onclick="switchLens('drift')" id="lens-btn-drift" class="lens-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold border border-[#e7e2d9] bg-white text-[#3e4c59] hover:bg-[#f1ede6] transition-colors">
+          3. Truth &amp; Drift Radar <span class="ml-1 px-1.5 py-0.2 rounded bg-[#ffe4e6] text-[#be123c] text-[0.75rem]">3</span>
+        </button>
+        <button onclick="switchLens('story')" id="lens-btn-story" class="lens-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold border border-[#e7e2d9] bg-white text-[#3e4c59] hover:bg-[#f1ede6] transition-colors">
+          4. Domain Story &amp; Time-Machine
+        </button>
+      </nav>
+
+      <div class="text-[0.8125rem] text-[#52606d] hidden xl:flex items-center gap-3">
+        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#0f766e] inline-block"></span> Deterministic AST/DDL</span>
+        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#1d4ed8] inline-block"></span> Accepted ADR</span>
+        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#d97706] inline-block"></span> Slack Proposal</span>
+        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#e11d48] inline-block"></span> Observed Drift</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full space-y-6">
+
+  <!-- =================================================================== -->
+  <!-- LENS 1: CONCEPT NEIGHBORHOOD (CAUSAL FLOW - ZERO HAIRBALL)          -->
+  <!-- =================================================================== -->
+  <section id="lens-neighborhood" class="lens-panel space-y-5">
+    <!-- Breadcrumb & Concept Pills -->
+    <div class="card-surface rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-1.5 text-xs">
+        <span class="font-semibold text-[#52606d] mr-1">Quick Pivot:</span>
+        <button onclick="focusEntity('ent_invoice')" class="quick-pill px-2.5 py-1 rounded-md border text-xs font-medium" data-id="ent_invoice">Billing::Invoice</button>
+        <button onclick="focusEntity('ent_tenant')" class="quick-pill px-2.5 py-1 rounded-md border text-xs font-medium" data-id="ent_tenant">Identity::Tenant</button>
+        <button onclick="focusEntity('ent_order')" class="quick-pill px-2.5 py-1 rounded-md border text-xs font-medium" data-id="ent_order">Checkout::Order</button>
+        <button onclick="focusEntity('svc_billing')" class="quick-pill px-2.5 py-1 rounded-md border text-xs font-medium" data-id="svc_billing">svc:billing-api</button>
+        <button onclick="focusEntity('evt_invoice_paid')" class="quick-pill px-2.5 py-1 rounded-md border text-xs font-medium" data-id="evt_invoice_paid">evt:InvoicePaid</button>
+        <button onclick="focusEntity('adr_011')" class="quick-pill px-2.5 py-1 rounded-md border text-xs font-medium" data-id="adr_011">ADR-011</button>
+      </div>
+      <div id="trailBar" class="text-[0.8125rem] text-[#616e7c] flex items-center gap-1 flex-wrap"></div>
+    </div>
+
+    <!-- Plain-English Headline Banner -->
+    <div id="plainSummaryBanner" class="rounded-2xl p-5 bg-[#f0fdfa] border border-[#99f6e4] flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+    </div>
+
+    <!-- 3-Column Causal Neighborhood -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <!-- Left: Upstream Producers / Governing Rules -->
+      <div class="lg:col-span-3 space-y-3">
+        <div class="flex items-center justify-between px-1">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-[#52606d]">Upstream &amp; Governors</h3>
+          <span class="text-[0.8125rem] text-[#616e7c]">Click to pivot</span>
+        </div>
+        <div id="upstreamList" class="space-y-2.5"></div>
+      </div>
+
+      <!-- Center: Focal Concept Deep Card -->
+      <div class="lg:col-span-6">
+        <div id="focalCard" class="card-surface rounded-2xl p-6 shadow-md border-2 border-[#0f766e] space-y-5"></div>
+      </div>
+
+      <!-- Right: Downstream Consumers / Outputs -->
+      <div class="lg:col-span-3 space-y-3">
+        <div class="flex items-center justify-between px-1">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-[#52606d]">Downstream &amp; Impacted</h3>
+          <span class="text-[0.8125rem] text-[#616e7c]">Click to pivot</span>
+        </div>
+        <div id="downstreamList" class="space-y-2.5"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =================================================================== -->
+  <!-- LENS 2: BOUNDED-CONTEXT MAP & INTERACTIVE BLAST-RADIUS SIMULATOR    -->
+  <!-- =================================================================== -->
+  <section id="lens-map" class="lens-panel hidden space-y-5">
+    <!-- Controls Bar -->
+    <div class="card-surface rounded-2xl p-4 shadow-sm flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
+      <div class="flex flex-wrap items-center gap-3">
+        <span class="text-xs font-bold uppercase tracking-wider text-[#0f766e]">Blast-Radius Simulator:</span>
+        <select id="blastTarget" onchange="updateBlastSimulation()" class="text-xs px-2.5 py-1.5 rounded-lg border border-[#d6d0c4] bg-[#faf8f5] font-medium">
+          <option value="none">-- Normal Exploration Mode (Click any node) --</option>
+          <option value="ent_invoice">Mutate Billing::Invoice (e.g. add multi-currency)</option>
+          <option value="ent_tenant">Mutate Identity::Tenant (e.g. split org hierarchy)</option>
+          <option value="ent_order">Mutate Checkout::Order (e.g. partial capture)</option>
+          <option value="evt_payment_auth">Deprecate evt:PaymentAuthorized v1</option>
+        </select>
+        <select id="blastChangeType" onchange="updateBlastSimulation()" class="text-xs px-2.5 py-1.5 rounded-lg border border-[#d6d0c4] bg-[#faf8f5]">
+          <option value="breaking">Breaking Schema / Contract Change</option>
+          <option value="state">State-Machine Transition Change</option>
+          <option value="additive">Additive Optional Field</option>
+        </select>
+        <button onclick="triggerQuickDemoBlast()" class="text-xs px-3 py-1.5 rounded-lg bg-[#be123c] text-white font-semibold hover:bg-[#9f1239] transition-colors">
+          Simulate Breaking Change
+        </button>
+        <button onclick="resetBlastSimulation()" class="text-xs px-2.5 py-1.5 rounded-lg border border-[#d6d0c4] bg-white text-[#52606d] hover:text-[#1f2933]">
+          Reset
+        </button>
+      </div>
+
+      <!-- Layer Toggles -->
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <span class="text-[#52606d] font-medium">Show Layers:</span>
+        <label class="inline-flex items-center gap-1 cursor-pointer bg-[#faf8f5] px-2 py-1 rounded border border-[#e7e2d9]">
+          <input type="checkbox" checked onchange="toggleMapLayer('DomainEntity', this.checked)" class="accent-[#0f766e]"> Entities
+        </label>
+        <label class="inline-flex items-center gap-1 cursor-pointer bg-[#faf8f5] px-2 py-1 rounded border border-[#e7e2d9]">
+          <input type="checkbox" checked onchange="toggleMapLayer('Service', this.checked)" class="accent-[#0f766e]"> Services
+        </label>
+        <label class="inline-flex items-center gap-1 cursor-pointer bg-[#faf8f5] px-2 py-1 rounded border border-[#e7e2d9]">
+          <input type="checkbox" checked onchange="toggleMapLayer('DomainEvent', this.checked)" class="accent-[#0f766e]"> Events
+        </label>
+        <label class="inline-flex items-center gap-1 cursor-pointer bg-[#faf8f5] px-2 py-1 rounded border border-[#e7e2d9]">
+          <input type="checkbox" checked onchange="toggleMapLayer('ADR', this.checked)" class="accent-[#0f766e]"> ADRs
+        </label>
+        <label class="inline-flex items-center gap-1 cursor-pointer bg-[#fff1f2] px-2 py-1 rounded border border-[#fecdd3] text-[#be123c] font-medium">
+          <input type="checkbox" id="showDriftEdgesChk" checked onchange="drawMapEdges()" class="accent-[#be123c]"> Drift Violations
+        </label>
+      </div>
+    </div>
+
+    <!-- Map + Side Inspector -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <!-- Interactive Swimlane Graph Canvas -->
+      <div class="lg:col-span-8 card-surface rounded-2xl p-5 shadow-sm overflow-x-auto">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h3 class="text-sm font-bold text-[#1f2933]">Bounded-Context Architecture Map</h3>
+            <p class="text-[0.8125rem] text-[#52606d]">Organized by ownership boundaries instead of an unlayered force-directed hairball.</p>
+          </div>
+          <div class="flex items-center gap-3 text-[0.8125rem]">
+            <span class="px-2 py-0.5 rounded bg-[#fff1f2] text-[#be123c] border border-[#fecdd3] font-semibold">1-Hop Direct Break</span>
+            <span class="px-2 py-0.5 rounded bg-[#fffbeb] text-[#b45309] border border-[#fde68a] font-semibold">2-Hop Transitive</span>
+          </div>
+        </div>
+
+        <div id="canvasContainer" class="relative min-w-[680px] py-2">
+          <svg id="mapSvg" class="absolute inset-0 w-full h-full pointer-events-none z-10"></svg>
+          <div id="swimlanesGrid" class="grid grid-cols-2 gap-4 relative z-20"></div>
+        </div>
+      </div>
+
+      <!-- Right: Blast-Radius Manifest OR Selected Node Summary -->
+      <div class="lg:col-span-4 space-y-4">
+        <div id="mapSidePanel" class="card-surface rounded-2xl p-5 shadow-sm sticky top-36 space-y-4"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =================================================================== -->
+  <!-- LENS 3: NORMATIVE VS. OBSERVED DRIFT RADAR                          -->
+  <!-- =================================================================== -->
+  <section id="lens-drift" class="lens-panel hidden space-y-6">
+    <div class="card-surface rounded-2xl p-6 shadow-sm">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-[#be123c]">Sensor Layer — Architectural Integrity</span>
+          <h2 class="text-xl sm:text-2xl font-bold text-[#1f2933] mt-1">Normative Intent vs. Observed Code Reality</h2>
+          <p class="text-xs sm:text-sm text-[#3e4c59] mt-1 max-w-3xl">
+            Auto-syncing code ASTs must never silently overwrite architectural rules. This view diffs <strong>Normative Ontology</strong> (TBox schemas + accepted ADRs) against <strong>Observed Code</strong> (tree-sitter AST, SQL DDL, OpenAPI) and surfaces expiring Slack assumptions.
+          </p>
+        </div>
+        <div class="grid grid-cols-3 gap-2.5 text-center shrink-0">
+          <div class="p-3 rounded-xl bg-[#fff1f2] border border-[#fecdd3]">
+            <div class="text-lg font-bold text-[#be123c]">2</div>
+            <div class="text-[0.75rem] font-semibold text-[#9f1239] uppercase">Boundary Violations</div>
+          </div>
+          <div class="p-3 rounded-xl bg-[#fffbeb] border border-[#fde68a]">
+            <div class="text-lg font-bold text-[#b45309]">1</div>
+            <div class="text-[0.75rem] font-semibold text-[#92400e] uppercase">Stale Slack Fact</div>
+          </div>
+          <div class="p-3 rounded-xl bg-[#f0fdfa] border border-[#99f6e4]">
+            <div class="text-lg font-bold text-[#0f766e]">94%</div>
+            <div class="text-[0.75rem] font-semibold text-[#115e59] uppercase">Repo Coverage</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="driftCardsContainer" class="grid grid-cols-1 lg:grid-cols-3 gap-5"></div>
+
+    <!-- Bounded Context Freshness & Provenance Breakdown -->
+    <div class="card-surface rounded-2xl p-6 shadow-sm">
+      <h3 class="text-base font-bold text-[#1f2933]">Ontology Provenance &amp; Coverage Matrix by Bounded Context</h3>
+      <p class="text-xs text-[#52606d] mt-0.5">Shows agents and humans exactly where the map is deterministic vs. inferred or unindexed.</p>
+      <div class="overflow-x-auto mt-4">
+        <table class="w-full text-left text-xs border-collapse">
+          <thead>
+            <tr class="border-b border-[#e7e2d9] text-[#52606d]">
+              <th class="py-2.5 pr-4">Bounded Context</th>
+              <th class="py-2.5 pr-4">Owning Team</th>
+              <th class="py-2.5 pr-4">Code AST / DDL Facts (Auth 1.0)</th>
+              <th class="py-2.5 pr-4">ADR Facts (Auth 0.85)</th>
+              <th class="py-2.5 pr-4">Slack Proposals (Auth 0.6)</th>
+              <th class="py-2.5 pr-4">Active Drift</th>
+              <th class="py-2.5">Index Coverage</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[#f0ebe1] text-[#3e4c59]">
+            <tr>
+              <td class="py-3 pr-4 font-bold text-[#1f2933]">Billing &amp; Ledger</td>
+              <td class="py-3 pr-4">@billing-core</td>
+              <td class="py-3 pr-4">42 facts (100% synced)</td>
+              <td class="py-3 pr-4">6 ADRs</td>
+              <td class="py-3 pr-4">1 pending TTL</td>
+              <td class="py-3 pr-4"><span class="px-2 py-0.5 rounded bg-[#fff1f2] text-[#be123c] font-semibold">1 alias drift</span></td>
+              <td class="py-3"><span class="text-[#0f766e] font-semibold">Complete (3/3 repos)</span></td>
+            </tr>
+            <tr>
+              <td class="py-3 pr-4 font-bold text-[#1f2933]">Checkout &amp; Orders</td>
+              <td class="py-3 pr-4">@checkout-eng</td>
+              <td class="py-3 pr-4">37 facts (100% synced)</td>
+              <td class="py-3 pr-4">4 ADRs</td>
+              <td class="py-3 pr-4">0 pending</td>
+              <td class="py-3 pr-4"><span class="px-2 py-0.5 rounded bg-[#fff1f2] text-[#be123c] font-semibold">1 illegal DB read</span></td>
+              <td class="py-3"><span class="text-[#0f766e] font-semibold">Complete (2/2 repos)</span></td>
+            </tr>
+            <tr>
+              <td class="py-3 pr-4 font-bold text-[#1f2933]">Identity &amp; Tenancy</td>
+              <td class="py-3 pr-4">@identity-platform</td>
+              <td class="py-3 pr-4">29 facts (100% synced)</td>
+              <td class="py-3 pr-4">5 ADRs</td>
+              <td class="py-3 pr-4">0 pending</td>
+              <td class="py-3 pr-4"><span class="px-2 py-0.5 rounded bg-[#f0fdfa] text-[#0f766e] font-semibold">0 clean</span></td>
+              <td class="py-3"><span class="text-[#0f766e] font-semibold">Complete (2/2 repos)</span></td>
+            </tr>
+            <tr>
+              <td class="py-3 pr-4 font-bold text-[#1f2933]">Platform &amp; Messaging</td>
+              <td class="py-3 pr-4">@platform-infra</td>
+              <td class="py-3 pr-4">19 facts (partial)</td>
+              <td class="py-3 pr-4">2 ADRs</td>
+              <td class="py-3 pr-4">2 pending</td>
+              <td class="py-3 pr-4"><span class="px-2 py-0.5 rounded bg-[#f0fdfa] text-[#0f766e] font-semibold">0 clean</span></td>
+              <td class="py-3"><span class="text-[#b45309] font-semibold">Partial (legacy-mailer unindexed)</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- =================================================================== -->
+  <!-- LENS 4: DOMAIN STORY, POLYSEMY GLOSSARY & BI-TEMPORAL TIMELINE      -->
+  <!-- =================================================================== -->
+  <section id="lens-story" class="lens-panel hidden space-y-6">
+    <!-- Bi-Temporal Snapshot Selector -->
+    <div class="card-surface rounded-2xl p-6 shadow-sm space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-[#0f766e]">Bi-Temporal Decision Time-Machine</span>
+          <h2 class="text-xl font-bold text-[#1f2933] mt-0.5">How Architectural Truth Evolved Over Time</h2>
+        </div>
+        <span id="epochBadge" class="text-xs font-semibold px-3 py-1 rounded-full bg-[#f0fdfa] text-[#0f766e] border border-[#99f6e4] self-start"></span>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5 pt-1">
+        <button onclick="selectEpoch(0)" id="epoch-btn-0" class="epoch-btn p-3 rounded-xl border text-left transition-all">
+          <div class="text-[0.75rem] font-bold uppercase text-[#52606d]">2026-Q2</div>
+          <div class="text-xs font-bold text-[#1f2933] mt-0.5">Monolith Shared DB</div>
+          <div class="text-[0.8125rem] text-[#616e7c] mt-0.5">ADR-004 active</div>
+        </button>
+        <button onclick="selectEpoch(1)" id="epoch-btn-1" class="epoch-btn p-3 rounded-xl border text-left transition-all">
+          <div class="text-[0.75rem] font-bold uppercase text-[#52606d]">2026-Q3</div>
+          <div class="text-xs font-bold text-[#1f2933] mt-0.5">Billing Ledger Split</div>
+          <div class="text-[0.8125rem] text-[#616e7c] mt-0.5">ADR-011 superseded ADR-004</div>
+        </button>
+        <button onclick="selectEpoch(2)" id="epoch-btn-2" class="epoch-btn p-3 rounded-xl border text-left transition-all">
+          <div class="text-[0.75rem] font-bold uppercase text-[#0f766e]">Today (HEAD)</div>
+          <div class="text-xs font-bold text-[#1f2933] mt-0.5">Strict Event Invoicing</div>
+          <div class="text-[0.8125rem] text-[#616e7c] mt-0.5">ADR-014 + Action Contracts</div>
+        </button>
+        <button onclick="selectEpoch(3)" id="epoch-btn-3" class="epoch-btn p-3 rounded-xl border text-left transition-all">
+          <div class="text-[0.75rem] font-bold uppercase text-[#b45309]">Proposed PR #418</div>
+          <div class="text-xs font-bold text-[#1f2933] mt-0.5">Multi-Currency Settlement</div>
+          <div class="text-[0.8125rem] text-[#616e7c] mt-0.5">Draft TBox Mutation</div>
+        </button>
+      </div>
+
+      <div id="epochNarrativeCard" class="p-5 rounded-xl bg-[#faf8f5] border border-[#e7e2d9] space-y-3"></div>
+    </div>
+
+    <!-- Polysemy & Bounded-Context Disambiguation Matrix -->
+    <div class="card-surface rounded-2xl p-6 shadow-sm space-y-4">
+      <div>
+        <span class="text-xs font-bold uppercase tracking-wider text-[#b45309]">Bounded-Context Disambiguation</span>
+        <h3 class="text-lg font-bold text-[#1f2933] mt-0.5">Why Flat Global Aliases Break — Same Word, Different Meaning</h3>
+        <p class="text-xs text-[#52606d] mt-1">
+          A naive ontology merges every mention of <code>"Account"</code> into one node. Scoping aliases by Bounded Context keeps domain boundaries intact for both humans and coding agents.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="p-4 rounded-xl bg-[#faf8f5] border border-[#e7e2d9] space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold px-2 py-0.5 rounded bg-white border border-[#d6d0c4]">Ambiguous Term: "Account"</span>
+            <span class="text-[0.8125rem] font-semibold text-[#0f766e]">Disambiguated Across 2 Contexts</span>
+          </div>
+          <p class="text-xs text-[#3e4c59] leading-relaxed">
+            In <strong>Identity &amp; Tenancy</strong>, <code>"Account"</code> resolves to <button onclick="switchLens('neighborhood'); focusEntity('ent_tenant')" class="underline font-semibold text-[#0f766e]">Identity::Tenant</button> (the paying B2B organization).
+            In <strong>Billing &amp; Ledger</strong>, <code>"Account"</code> resolves to <strong>Billing::LedgerAccount</strong> (double-entry chart-of-accounts bucket). Connected via explicit <code>OWNS_LEDGER</code> edge, never merged.
+          </p>
+        </div>
+
+        <div class="p-4 rounded-xl bg-[#faf8f5] border border-[#e7e2d9] space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold px-2 py-0.5 rounded bg-white border border-[#d6d0c4]">Ambiguous Term: "Order" / "Charge"</span>
+            <span class="text-[0.8125rem] font-semibold text-[#0f766e]">Anti-Corruption Mapping</span>
+          </div>
+          <p class="text-xs text-[#3e4c59] leading-relaxed">
+            In <strong>Checkout &amp; Orders</strong>, <button onclick="switchLens('neighborhood'); focusEntity('ent_order')" class="underline font-semibold text-[#0f766e]">Checkout::Order</button> tracks cart items and fulfillment state.
+            Once <code>evt:PaymentAuthorized</code> fires, <strong>Billing &amp; Ledger</strong> creates an immutable <button onclick="switchLens('neighborhood'); focusEntity('ent_invoice')" class="underline font-semibold text-[#0f766e]">Billing::Invoice</button>.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+// ============================================================================
+// SAMPLE SOFTWARE FACTORY ONTOLOGY DATA
+// ============================================================================
+const NODES = {
+  ent_tenant: {
+    id: "ent_tenant",
+    label: "Identity::Tenant",
+    short: "Tenant",
+    kind: "DomainEntity",
+    context: "identity",
+    contextLabel: "Identity & Tenancy",
+    owner: "@identity-platform",
+    authority: "Code AST + ADR-002 (1.0)",
+    sourceType: "ast",
+    repoPath: "services/identity-api/src/domain/tenant.ts:14",
+    aliases: ["Org", "Organization", "CustomerOrg"],
+    disambiguation: 'Never merge with Billing::LedgerAccount (often casually called "Account" in finance threads).',
+    summary: "Canonical B2B customer organization that owns users, subscriptions, and billing obligations across every product surface.",
+    states: ["provisioning", "active", "suspended", "churned"],
+    invariants: [
+      { text: "Every tenant_id is an immutable UUIDv7 propagated in JWT claims.", ref: "ADR-002" },
+      { text: "Suspended tenants cannot authorize new Checkout::Orders, only pay open Invoices.", ref: "ADR-014" }
+    ],
+    actions: [
+      { verb: "suspend_tenant(tenant_id, reason)", caller: "svc:billing-api | admin-cli", post: "Emits evt:TenantSuspended" }
+    ]
+  },
+  svc_identity: {
+    id: "svc_identity",
+    label: "svc:identity-api",
+    short: "identity-api",
+    kind: "Service",
+    context: "identity",
+    contextLabel: "Identity & Tenancy",
+    owner: "@identity-platform",
+    authority: "Code AST + OpenAPI (1.0)",
+    sourceType: "ast",
+    repoPath: "services/identity-api/openapi.yaml",
+    aliases: ["AuthSvc", "@factory/identity"],
+    disambiguation: "Sole writer to identity.tenants Postgres schema.",
+    summary: "Issues tenant-scoped JWTs and exposes read-only gRPC/REST tenant lookup endpoints.",
+    states: [],
+    invariants: [
+      { text: "Zero synchronous dependencies on Checkout or Billing services (tier-0 critical path).", ref: "ADR-002" }
+    ],
+    actions: [
+      { verb: "GET /v1/tenants/{tenant_id}", caller: "All internal services", post: "Returns Tenant + active tier" }
+    ]
+  },
+  ent_order: {
+    id: "ent_order",
+    label: "Checkout::Order",
+    short: "Order",
+    kind: "DomainEntity",
+    context: "checkout",
+    contextLabel: "Checkout & Orders",
+    owner: "@checkout-eng",
+    authority: "Code AST (1.0)",
+    sourceType: "ast",
+    repoPath: "services/checkout-svc/src/models/order.ts:22",
+    aliases: ["PurchaseOrder", "CartCheckout"],
+    disambiguation: "Represents commercial intent & fulfillment items; financial receivables live exclusively on Billing::Invoice.",
+    summary: "Captures line items, discounts, and buyer checkout lifecycle prior to ledger invoicing.",
+    states: ["cart_locked", "payment_pending", "confirmed", "canceled"],
+    invariants: [
+      { text: "Must reference an active Identity::Tenant via canonical tenant_id.", ref: "ADR-002" },
+      { text: "Cannot mutate line items once evt:PaymentAuthorized is emitted.", ref: "ADR-014" }
+    ],
+    actions: [
+      { verb: "confirm_checkout(order_id, payment_token)", caller: "web-gateway", post: "Emits evt:PaymentAuthorized" }
+    ]
+  },
+  svc_checkout: {
+    id: "svc_checkout",
+    label: "svc:checkout-worker",
+    short: "checkout-worker",
+    kind: "Service",
+    context: "checkout",
+    contextLabel: "Checkout & Orders",
+    owner: "@checkout-eng",
+    authority: "Code AST (1.0) — 1 Drift Alert",
+    sourceType: "drift",
+    repoPath: "services/checkout-svc/src/jobs/reconcile.ts:84",
+    aliases: ["OrderWorker", "@factory/checkout"],
+    disambiguation: "Background reconciliation & fulfillment orchestrator for Checkout::Order.",
+    summary: "Processes checkout state transitions and fulfillment webhooks. Currently flagged for an unauthorized direct SQL read against billing.invoices!",
+    states: [],
+    invariants: [
+      { text: "VIOLATION DETECTED: Must query svc:billing-api instead of reading billing.invoices table directly.", ref: "ADR-011" }
+    ],
+    actions: [
+      { verb: "reconcile_stalled_orders()", caller: "cron-scheduler", post: "Queries payment & invoice status" }
+    ]
+  },
+  evt_payment_auth: {
+    id: "evt_payment_auth",
+    label: "evt:PaymentAuthorized",
+    short: "PaymentAuthorized",
+    kind: "DomainEvent",
+    context: "checkout",
+    contextLabel: "Checkout & Orders",
+    owner: "@checkout-eng",
+    authority: "Protobuf Schema Registry (1.0)",
+    sourceType: "ast",
+    repoPath: "proto/events/checkout/v1/payment_authorized.proto",
+    aliases: ["checkout.payment.authorized.v1"],
+    disambiguation: "Indicates PSP hold succeeded; does NOT mean funds settled or invoice issued yet.",
+    summary: "Kafka domain event bridging Checkout completion to asynchronous Billing::Invoice issuance.",
+    states: [],
+    invariants: [
+      { text: "Idempotency key = order_id + capture_attempt; consumers must deduplicate.", ref: "ADR-014" }
+    ],
+    actions: []
+  },
+  ent_invoice: {
+    id: "ent_invoice",
+    label: "Billing::Invoice",
+    short: "Invoice",
+    kind: "DomainEntity",
+    context: "billing",
+    contextLabel: "Billing & Ledger",
+    owner: "@billing-core",
+    authority: "Code AST + ADR-014 (1.0)",
+    sourceType: "ast",
+    repoPath: "services/billing-api/src/domain/invoice.ts:19",
+    aliases: ["Bill", "BillingStatement", "TaxInvoice"],
+    disambiguation: "Immutable legal & tax receivable document. Adjustments require a CreditNote, never in-place total edits.",
+    summary: "Legal financial record of money owed by an Identity::Tenant for a confirmed Checkout::Order or subscription cycle.",
+    states: ["draft", "issued", "paid", "void"],
+    invariants: [
+      { text: "Must reference exactly 1 Identity::Tenant (tenant_id) and >=1 immutable InvoiceLine.", ref: "ADR-014" },
+      { text: "Once status == 'issued', total_cents cannot be mutated; issue CreditNote instead.", ref: "ADR-014" },
+      { text: "Only svc:billing-api may read or write the billing.invoices Postgres table.", ref: "ADR-011" }
+    ],
+    actions: [
+      { verb: "issue_invoice(order_id, tenant_id)", caller: "svc:billing-api (on evt:PaymentAuthorized)", post: "status: draft -> issued" },
+      { verb: "record_settlement(invoice_id, psp_tx_id)", caller: "svc:billing-api", post: "status: issued -> paid; emits evt:InvoicePaid" },
+      { verb: "void_invoice(invoice_id, reason_code)", caller: "svc:billing-api (requires unpaid state)", post: "status: issued -> void" }
+    ]
+  },
+  svc_billing: {
+    id: "svc_billing",
+    label: "svc:billing-api",
+    short: "billing-api",
+    kind: "Service",
+    context: "billing",
+    contextLabel: "Billing & Ledger",
+    owner: "@billing-core",
+    authority: "Code AST + OpenAPI (1.0)",
+    sourceType: "ast",
+    repoPath: "services/billing-api/openapi.yaml",
+    aliases: ["BillingSvc", "@factory/billing", "invoice-service"],
+    disambiguation: "Canonical owner of Billing::Invoice, CreditNote, and LedgerAccount.",
+    summary: "Owns invoice lifecycle, tax calculation, ledger posting, and exposes /v2/invoices REST contracts.",
+    states: [],
+    invariants: [
+      { text: "All external mutations require an Idempotency-Key header.", ref: "ADR-014" }
+    ],
+    actions: [
+      { verb: "GET /v2/invoices/{id}", caller: "web-gateway, svc:checkout-worker", post: "Returns canonical Invoice DTO" },
+      { verb: "POST /v2/invoices/{id}/void", caller: "admin-portal, refund-workflow", post: "Executes void_invoice contract" }
+    ]
+  },
+  adr_011: {
+    id: "adr_011",
+    label: "ADR-011: Billing DB Isolation",
+    short: "ADR-011",
+    kind: "ADR",
+    context: "billing",
+    contextLabel: "Billing & Ledger",
+    owner: "@billing-core",
+    authority: "Accepted ADR (0.90)",
+    sourceType: "adr",
+    repoPath: "docs/adr/011-billing-db-isolation.md",
+    aliases: ["Billing Split Decision"],
+    disambiguation: "Superseded ADR-004 (Shared Monolith Postgres) on 2026-08-14.",
+    summary: "Mandates strict database encapsulation for Billing & Ledger tables to satisfy SOX auditability and independent deployability.",
+    states: ["accepted"],
+    invariants: [
+      { text: "No service outside Billing & Ledger may hold credentials or SQL queries targeting billing.* tables.", ref: "ADR-011" }
+    ],
+    actions: []
+  },
+  evt_invoice_paid: {
+    id: "evt_invoice_paid",
+    label: "evt:InvoicePaid",
+    short: "InvoicePaid",
+    kind: "DomainEvent",
+    context: "platform",
+    contextLabel: "Platform & Messaging",
+    owner: "@billing-core",
+    authority: "Protobuf + Slack Note (0.85)",
+    sourceType: "slack",
+    repoPath: "proto/events/billing/v1/invoice_paid.proto",
+    aliases: ["billing.invoice.paid.v1"],
+    disambiguation: "Fires after ledger settlement completes. Triggers customer receipt emails and tenant quota unlocks.",
+    summary: "Broadcasts settled invoice facts to Notifications, Analytics warehouse, and Identity entitlement unlocker.",
+    states: [],
+    invariants: [
+      { text: "Payload carries tenant_id, invoice_id, amount_cents, currency_code (Slack proposal #arch-billing to add settlement_fx_rate).", ref: "Slack #arch-billing" }
+    ],
+    actions: []
+  },
+  svc_notify: {
+    id: "svc_notify",
+    label: "svc:receipt-notifier",
+    short: "receipt-notifier",
+    kind: "Service",
+    context: "platform",
+    contextLabel: "Platform & Messaging",
+    owner: "@platform-infra",
+    authority: "Code AST (1.0)",
+    sourceType: "ast",
+    repoPath: "services/receipt-notifier/src/consumers/invoice_paid.ts",
+    aliases: ["ReceiptMailer"],
+    disambiguation: "Stateless event consumer rendering PDF receipts.",
+    summary: "Consumes evt:InvoicePaid, fetches Tenant contact preferences from svc:identity-api, and emails PDF tax receipts.",
+    states: [],
+    invariants: [
+      { text: "Must retry idempotently without duplicate emails per invoice_id.", ref: "Platform SLA" }
+    ],
+    actions: []
+  }
+};
+
+// Directed edges: from -> to
+const EDGES = [
+  { from: "svc_identity", to: "ent_tenant", label: "owns & persists", type: "normal" },
+  { from: "ent_tenant", to: "ent_order", label: "places (1:N)", type: "normal" },
+  { from: "ent_tenant", to: "ent_invoice", label: "billed on (1:N)", type: "normal" },
+  { from: "svc_checkout", to: "ent_order", label: "orchestrates", type: "normal" },
+  { from: "ent_order", to: "evt_payment_auth", label: "emits on confirm", type: "normal" },
+  { from: "evt_payment_auth", to: "svc_billing", label: "triggers issuance", type: "normal" },
+  { from: "svc_billing", to: "ent_invoice", label: "owns & mutates", type: "normal" },
+  { from: "adr_011", to: "ent_invoice", label: "encapsulates DB", type: "adr" },
+  { from: "ent_invoice", to: "evt_invoice_paid", label: "emits on settlement", type: "normal" },
+  { from: "evt_invoice_paid", to: "svc_notify", label: "triggers PDF receipt", type: "normal" },
+  { from: "svc_notify", to: "svc_identity", label: "reads tenant contact", type: "normal" },
+  // Observed Drift Edge!
+  { from: "svc_checkout", to: "ent_invoice", label: "ILLEGAL SQL READ (Drift!)", type: "drift" }
+];
+
+const DRIFT_CASES = [
+  {
+    severity: "Critical",
+    kind: "Boundary Violation (Observed AST ≠ ADR-011)",
+    title: "Direct Cross-Service SQL Read into billing.invoices",
+    normative: "ADR-011 forbids any non-Billing service from querying billing.* tables directly. Consumers must call GET /v2/invoices/{id} on svc:billing-api.",
+    observed: "tree-sitter SQL extractor found `SELECT status, total_cents FROM billing.invoices WHERE order_id = $1` in `services/checkout-svc/src/jobs/reconcile.ts:84` (commit 94c1d02).",
+    impact: "Any column rename on Billing::Invoice will silently break Checkout nightly reconciliation despite passing Billing's unit tests.",
+    focusId: "svc_checkout"
+  },
+  {
+    severity: "High",
+    kind: "Glossary / Alias Drift (OpenAPI ≠ TBox)",
+    title: "Non-Canonical `account_id` Parameter on Refund Route",
+    normative: "TBox canonical field for organization tenancy is `tenant_id` (UUIDv7). `account_id` is reserved for double-entry Billing::LedgerAccount.",
+    observed: "OpenAPI parser detected `account_id` in `POST /v2/refunds` request body inside `services/billing-api/openapi.yaml:142` while passing `tenant_id` to downstream auth.",
+    impact: "Coding agents prompted on refund flows confuse Identity::Tenant with Billing::LedgerAccount 38% of the time.",
+    focusId: "svc_billing"
+  },
+  {
+    severity: "Medium",
+    kind: "Expiring Unverified Slack Proposal (TTL 21d)",
+    title: "Unpromoted Multi-Currency FX Field on evt:InvoicePaid",
+    normative: "evt:InvoicePaid v1 Protobuf schema contains `amount_cents` and `currency_code` only.",
+    observed: "Slack thread `#arch-billing` (authority 0.62, 19 days ago) proposed adding `settlement_fx_rate`, but no ADR or Protobuf PR followed.",
+    impact: "Flagged as `status: proposed` so agents do not code against `settlement_fx_rate` until promoted to an ADR/PR.",
+    focusId: "evt_invoice_paid"
+  }
+];
+
+const EPOCHS = [
+  {
+    badge: "valid_from: 2026-04-01 | superseded_by: ADR-011 (2026-08-14)",
+    title: "2026-Q2: Shared Monolith Postgres (ADR-004)",
+    story: "In Q2, Checkout and Billing shared a single Postgres cluster (`app_public`). `Checkout::Order` and `Billing::Invoice` were joined directly via SQL foreign keys, and `account_id` referred loosely to the customer row.",
+    delta: "Why agents need bi-temporal history: Reading old Q2 postmortems or Slack threads mentions `app_public.invoices` joins—the ontology marks those facts `superseded_by: ADR-011` so agents don't reproduce legacy joins today."
+  },
+  {
+    badge: "valid_from: 2026-08-14 | status: active",
+    title: "2026-Q3: Billing Ledger Isolation & Canonical Tenancy (ADR-011)",
+    story: "To support SOX controls and independent deployments, Billing tables moved behind `svc:billing-api`. `Identity::Tenant` (`tenant_id`) was established as the sole cross-service organization identifier, separate from `Billing::LedgerAccount`.",
+    delta: "1 residual violation remains in `svc:checkout-worker` (`reconcile.ts:84`) and is actively tracked in the Drift Radar rather than silently merged into normative truth."
+  },
+  {
+    badge: "valid_from: 2026-11-02 | HEAD @ a81f3c9 (Current Production Truth)",
+    title: "Today: Asynchronous Event Invoicing & Action Contracts (ADR-014)",
+    story: "`Checkout::Order` confirmation emits `evt:PaymentAuthorized`. `svc:billing-api` consumes that event to issue an immutable `Billing::Invoice`. Mutations are constrained to 3 explicit Action Contracts (`issue_invoice`, `record_settlement`, `void_invoice`).",
+    delta: "Coding agents planning features receive this exact 2-hop slice (~680 tokens) including preconditions and active drift warnings."
+  },
+  {
+    badge: "status: draft_pr (#418) | requires @billing-core + @platform-infra sign-off",
+    title: "Proposed PR #418: Multi-Currency Invoice Settlement",
+    story: "Adds required `settlement_currency` and `fx_rate_micros` to `Billing::Invoice` and bumps `evt:InvoicePaid` to `v2`. Blast-radius simulation automatically identifies `svc:receipt-notifier` PDF formatting and `svc:checkout-worker` illicit SQL read as breaking downstream sites.",
+    delta: "TBox schema changes stay isolated on a PR branch until human governance review passes."
+  }
+];
+
+let currentLens = "neighborhood";
+let currentFocusId = "ent_invoice";
+let focusHistory = ["ent_tenant", "ent_order", "ent_invoice"];
+let visibleKinds = { DomainEntity: true, Service: true, DomainEvent: true, ADR: true };
+let activeContextFilter = "all";
+
+// ============================================================================
+// LENS SWITCHING & SEARCH
+// ============================================================================
+function switchLens(lensId) {
+  currentLens = lensId;
+  document.querySelectorAll(".lens-panel").forEach(p => p.classList.add("hidden"));
+  document.getElementById("lens-" + lensId).classList.remove("hidden");
+
+  document.querySelectorAll(".lens-tab").forEach(btn => {
+    btn.classList.remove("active");
+    btn.classList.add("bg-white", "text-[#3e4c59]");
+  });
+  const activeBtn = document.getElementById("lens-btn-" + lensId);
+  activeBtn.classList.add("active");
+  activeBtn.classList.remove("bg-white", "text-[#3e4c59]");
+
+  if (lensId === "map") {
+    renderSwimlaneMap();
+    requestAnimationFrame(() => drawMapEdges());
+  }
+}
+
+function handleSearch(q) {
+  const box = document.getElementById("searchResults");
+  const term = q.trim().toLowerCase();
+  if (!term) {
+    box.classList.add("hidden");
+    return;
+  }
+  const matches = Object.values(NODES).filter(n =>
+    n.label.toLowerCase().includes(term) ||
+    n.summary.toLowerCase().includes(term) ||
+    n.aliases.some(a => a.toLowerCase().includes(term))
+  );
+  if (!matches.length) {
+    box.innerHTML = `<div class="p-3 text-xs text-[#616e7c]">No matching ontology nodes.</div>`;
+  } else {
+    box.innerHTML = matches.map(n => `
+      <button onclick="selectSearchResult('${n.id}')" class="w-full text-left p-2.5 hover:bg-[#faf8f5] transition-colors block">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-[#1f2933]">${n.label}</span>
+          <span class="text-[0.75rem] px-1.5 py-0.5 rounded bg-[#f1ede6] text-[#3e4c59]">${n.kind}</span>
+        </div>
+        <div class="text-[0.8125rem] text-[#52606d] truncate mt-0.5">Aliases: ${n.aliases.join(", ") || "none"}</div>
+      </button>
+    `).join("");
+  }
+  box.classList.remove("hidden");
+}
+
+function selectSearchResult(id) {
+  document.getElementById("searchResults").classList.add("hidden");
+  document.getElementById("entitySearch").value = "";
+  focusEntity(id);
+}
+
+function handleContextFilter(ctx) {
+  activeContextFilter = ctx;
+  if (currentLens === "map") {
+    renderSwimlaneMap();
+    requestAnimationFrame(() => drawMapEdges());
+  } else {
+    const firstInCtx = Object.values(NODES).find(n => ctx === "all" || n.context === ctx);
+    if (firstInCtx) focusEntity(firstInCtx.id);
+  }
+}
+
+// ============================================================================
+// LENS 1: CONCEPT NEIGHBORHOOD
+// ============================================================================
+function kindBadgeClass(kind) {
+  if (kind === "DomainEntity") return "bg-[#f0fdfa] text-[#0f766e] border-[#99f6e4]";
+  if (kind === "Service") return "bg-[#eff6ff] text-[#1d4ed8] border-[#bfdbfe]";
+  if (kind === "DomainEvent") return "bg-[#fffbeb] text-[#b45309] border-[#fde68a]";
+  return "bg-[#f3e8ff] text-[#6b21a8] border-[#e9d5ff]";
+}
+
+function focusEntity(id) {
+  if (!NODES[id]) return;
+  currentFocusId = id;
+  if (focusHistory[focusHistory.length - 1] !== id) {
+    focusHistory.push(id);
+    if (focusHistory.length > 5) focusHistory.shift();
+  }
+  renderNeighborhood();
+  if (currentLens === "map") {
+    renderMapSideInspector(id);
+    highlightFocusedMapNode(id);
+  }
+}
+
+function renderNeighborhood() {
+  const n = NODES[currentFocusId];
+
+  // Quick pills active state
+  document.querySelectorAll(".quick-pill").forEach(btn => {
+    const active = btn.dataset.id === currentFocusId;
+    btn.className = active
+      ? "quick-pill px-2.5 py-1 rounded-md border text-xs font-semibold bg-[#0f766e] text-white border-[#0f766e]"
+      : "quick-pill px-2.5 py-1 rounded-md border text-xs font-medium bg-[#faf8f5] text-[#3e4c59] border-[#e7e2d9] hover:bg-[#f1ede6]";
+  });
+
+  // Trail breadcrumbs
+  document.getElementById("trailBar").innerHTML =
+    `<span class="font-semibold text-[#52606d]">Trail:</span>` +
+    focusHistory.map((hid, idx) => {
+      const label = NODES[hid].short;
+      const isLast = idx === focusHistory.length - 1;
+      return `<button onclick="focusEntity('${hid}')" class="${isLast ? 'font-bold text-[#0f766e]' : 'hover:underline'}">${label}</button>${!isLast ? '<span>&#x2192;</span>' : ''}`;
+    }).join(" ");
+
+  // Plain-English Summary Banner
+  const upstreamEdges = EDGES.filter(e => e.to === n.id);
+  const downstreamEdges = EDGES.filter(e => e.from === n.id);
+  const hasDrift = [...upstreamEdges, ...downstreamEdges].some(e => e.type === "drift") || n.sourceType === "drift";
+
+  document.getElementById("plainSummaryBanner").innerHTML = `
+    <div class="space-y-1">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-xs font-bold uppercase tracking-wider text-[#0f766e]">Plain-English Takeaway</span>
+        <span class="text-[0.8125rem] px-2 py-0.5 rounded bg-white border border-[#99f6e4] text-[#0f766e] font-semibold">Bounded Context: ${n.contextLabel}</span>
+        ${hasDrift ? `<span onclick="switchLens('drift')" class="cursor-pointer text-[0.8125rem] px-2 py-0.5 rounded bg-[#fff1f2] border border-[#fecdd3] text-[#be123c] font-bold">&#x26A0; Active Drift Detected — Inspect</span>` : ""}
+      </div>
+      <p class="text-sm text-[#1f2933] leading-relaxed">
+        <strong>${n.label}</strong> (${n.kind} owned by <strong>${n.owner}</strong>): ${n.summary}
+      </p>
+    </div>
+    <div class="flex shrink-0 gap-2">
+      <button onclick="openInBlastSimulator('${n.id}')" class="text-xs px-3.5 py-2 rounded-xl bg-[#1f2933] text-white font-semibold hover:bg-[#323f4b] transition-colors">
+        Simulate Blast Radius &#x2192;
+      </button>
+    </div>
+  `;
+
+  // Upstream cards
+  const upEl = document.getElementById("upstreamList");
+  upEl.innerHTML = upstreamEdges.length ? upstreamEdges.map(e => {
+    const src = NODES[e.from];
+    const isDrift = e.type === "drift";
+    return `
+      <button onclick="focusEntity('${src.id}')" class="w-full text-left p-3.5 rounded-xl border ${isDrift ? 'bg-[#fff1f2] border-[#fda4af]' : 'bg-white border-[#e7e2d9] hover:border-[#0f766e]'} shadow-sm transition-all block">
+        <div class="flex items-center justify-between gap-1">
+          <span class="text-[0.75rem] font-bold px-1.5 py-0.5 rounded border ${kindBadgeClass(src.kind)}">${src.kind}</span>
+          <span class="text-[0.75rem] font-semibold ${isDrift ? 'text-[#be123c]' : 'text-[#0f766e]'}">${e.label} &#x2192;</span>
+        </div>
+        <div class="text-xs font-bold text-[#1f2933] mt-1.5">${src.label}</div>
+        <div class="text-[0.8125rem] text-[#52606d] mt-0.5">${src.contextLabel} &bull; ${src.owner}</div>
+      </button>
+    `;
+  }).join("") : `<div class="p-4 rounded-xl border border-dashed border-[#d6d0c4] text-xs text-[#616e7c]">Root boundary node — no upstream producers in slice.</div>`;
+
+  // Downstream cards
+  const downEl = document.getElementById("downstreamList");
+  downEl.innerHTML = downstreamEdges.length ? downstreamEdges.map(e => {
+    const dst = NODES[e.to];
+    const isDrift = e.type === "drift";
+    return `
+      <button onclick="focusEntity('${dst.id}')" class="w-full text-left p-3.5 rounded-xl border ${isDrift ? 'bg-[#fff1f2] border-[#fda4af]' : 'bg-white border-[#e7e2d9] hover:border-[#0f766e]'} shadow-sm transition-all block">
+        <div class="flex items-center justify-between gap-1">
+          <span class="text-[0.75rem] font-semibold ${isDrift ? 'text-[#be123c]' : 'text-[#0f766e]'}">&#x2192; ${e.label}</span>
+          <span class="text-[0.75rem] font-bold px-1.5 py-0.5 rounded border ${kindBadgeClass(dst.kind)}">${dst.kind}</span>
+        </div>
+        <div class="text-xs font-bold text-[#1f2933] mt-1.5">${dst.label}</div>
+        <div class="text-[0.8125rem] text-[#52606d] mt-0.5">${dst.contextLabel} &bull; ${dst.owner}</div>
+      </button>
+    `;
+  }).join("") : `<div class="p-4 rounded-xl border border-dashed border-[#d6d0c4] text-xs text-[#616e7c]">Terminal sink node — no downstream consumers in slice.</div>`;
+
+  // Center Focal Card
+  const statesHtml = n.states && n.states.length ? `
+    <div>
+      <div class="text-[0.8125rem] font-bold uppercase tracking-wider text-[#52606d] mb-2">Lifecycle State Machine</div>
+      <div class="flex flex-wrap items-center gap-1.5 bg-[#faf8f5] p-3 rounded-xl border border-[#e7e2d9]">
+        ${n.states.map((s, i) => `
+          <span class="px-2.5 py-1 rounded-lg bg-white border border-[#d6d0c4] text-xs font-mono font-semibold text-[#1f2933]">${s}</span>
+          ${i < n.states.length - 1 ? '<span class="text-[#0f766e] font-bold text-xs">&#x2192;</span>' : ''}
+        `).join("")}
+      </div>
+    </div>
+  ` : "";
+
+  const invariantsHtml = n.invariants && n.invariants.length ? `
+    <div>
+      <div class="text-[0.8125rem] font-bold uppercase tracking-wider text-[#52606d] mb-2">Enforced Invariants &amp; Guardrails</div>
+      <ul class="space-y-2">
+        ${n.invariants.map(inv => {
+          const isViolation = inv.text.includes("VIOLATION");
+          return `
+            <li class="p-2.5 rounded-lg border text-xs flex items-start justify-between gap-2 ${isViolation ? 'bg-[#fff1f2] border-[#fecdd3] text-[#9f1239]' : 'bg-[#faf8f5] border-[#e7e2d9] text-[#3e4c59]'}">
+              <span><strong class="${isViolation ? 'text-[#be123c]' : 'text-[#0f766e]'}">${isViolation ? '&#x26A0;' : '&#x2713;'}</strong> ${inv.text}</span>
+              <span class="shrink-0 text-[0.75rem] font-semibold px-1.5 py-0.5 rounded bg-white border border-[#d6d0c4] text-[#1f2933]">${inv.ref}</span>
+            </li>
+          `;
+        }).join("")}
+      </ul>
+    </div>
+  ` : "";
+
+  const actionsHtml = n.actions && n.actions.length ? `
+    <div>
+      <div class="text-[0.8125rem] font-bold uppercase tracking-wider text-[#52606d] mb-2">Bound Action Semantics (Legal Verbs)</div>
+      <div class="space-y-2">
+        ${n.actions.map(a => `
+          <div class="p-2.5 rounded-lg bg-[#1f2933] text-[#e4e7eb] text-xs">
+            <div class="font-mono font-semibold text-[#5eead4]">${a.verb}</div>
+            <div class="text-[0.8125rem] text-[#cbd2d9] mt-1 flex flex-wrap justify-between gap-2">
+              <span>Allowed Caller: <strong>${a.caller}</strong></span>
+              <span>Effect: ${a.post}</span>
+            </div>
+          </div>
+        `).join("")}
+      </div>
+    </div>
+  ` : "";
+
+  document.getElementById("focalCard").innerHTML = `
+    <div class="flex flex-wrap items-start justify-between gap-2 border-b border-[#f0ebe1] pb-4">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="text-[0.8125rem] font-bold px-2 py-0.5 rounded border ${kindBadgeClass(n.kind)}">${n.kind}</span>
+          <span class="text-xs text-[#52606d] font-medium">${n.contextLabel}</span>
+        </div>
+        <h2 class="text-2xl font-bold text-[#1f2933] mt-1.5">${n.label}</h2>
+      </div>
+      <div class="text-right text-xs">
+        <div class="font-semibold text-[#1f2933]">Owner: ${n.owner}</div>
+        <div class="text-[0.8125rem] text-[#0f766e] mt-0.5">Authority: ${n.authority}</div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+      <div class="p-3 rounded-xl bg-[#faf8f5] border border-[#e7e2d9]">
+        <div class="text-[0.75rem] font-bold uppercase text-[#52606d]">Context-Scoped Aliases</div>
+        <div class="mt-1 flex flex-wrap gap-1">
+          ${n.aliases.map(a => `<span class="px-2 py-0.5 rounded bg-white border border-[#d6d0c4] font-mono text-[0.8125rem]">${a}</span>`).join("")}
+        </div>
+      </div>
+      <div class="p-3 rounded-xl bg-[#fffbeb] border border-[#fde68a]">
+        <div class="text-[0.75rem] font-bold uppercase text-[#b45309]">Boundary Disambiguation</div>
+        <p class="text-[0.8125rem] text-[#3e4c59] mt-1 leading-snug">${n.disambiguation}</p>
+      </div>
+    </div>
+
+    ${statesHtml}
+    ${invariantsHtml}
+    ${actionsHtml}
+
+    <div class="pt-2 border-t border-[#f0ebe1] flex flex-wrap items-center justify-between gap-2 text-[0.8125rem] text-[#52606d]">
+      <span>Provenance: <code class="bg-[#faf8f5] px-1.5 py-0.5 rounded border border-[#e7e2d9]">${n.repoPath}</code></span>
+      <a href="mcp-workbench.html" class="text-[#0f766e] font-semibold hover:underline">Inspect MCP Payload in Workbench &#x2192;</a>
+    </div>
+  `;
+}
+
+function openInBlastSimulator(nodeId) {
+  switchLens("map");
+  const sel = document.getElementById("blastTarget");
+  if ([...sel.options].some(o => o.value === nodeId)) {
+    sel.value = nodeId;
+  } else {
+    sel.value = "ent_invoice";
+  }
+  updateBlastSimulation();
+}
+
+// ============================================================================
+// LENS 2: BOUNDED-CONTEXT SWIMLANE MAP & BLAST-RADIUS SIMULATOR
+// ============================================================================
+const CONTEXT_META = [
+  { key: "identity", title: "Identity & Tenancy", team: "@identity-platform", bg: "bg-[#f8fafc]", border: "border-[#cbd5e1]" },
+  { key: "checkout", title: "Checkout & Orders", team: "@checkout-eng", bg: "bg-[#faf8f5]", border: "border-[#d6d0c4]" },
+  { key: "billing", title: "Billing & Ledger", team: "@billing-core", bg: "bg-[#f0fdfa]/50", border: "border-[#99f6e4]" },
+  { key: "platform", title: "Platform & Messaging", team: "@platform-infra", bg: "bg-[#fffbeb]/50", border: "border-[#fde68a]" }
+];
+
+function renderSwimlaneMap() {
+  const grid = document.getElementById("swimlanesGrid");
+  grid.innerHTML = CONTEXT_META.map(ctx => {
+    const dimCtx = activeContextFilter !== "all" && activeContextFilter !== ctx.key;
+    const nodesInCtx = Object.values(NODES).filter(n => n.context === ctx.key && visibleKinds[n.kind]);
+    return `
+      <div class="rounded-2xl p-4 border ${ctx.border} ${ctx.bg} ${dimCtx ? 'opacity-35' : ''} space-y-3">
+        <div class="flex items-center justify-between border-b border-black/5 pb-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-[#1f2933]">${ctx.title}</span>
+          <span class="text-[0.8125rem] text-[#52606d] font-medium">${ctx.team}</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          ${nodesInCtx.map(n => `
+            <div id="map-node-${n.id}" onclick="onMapNodeClick('${n.id}')" class="map-node cursor-pointer p-3 rounded-xl bg-white border-2 border-[#e7e2d9] shadow-sm">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-[0.72rem] font-bold uppercase px-1.5 py-0.5 rounded border ${kindBadgeClass(n.kind)}">${n.kind.replace('Domain','')}</span>
+                ${n.sourceType === 'drift' ? '<span class="text-[0.75rem] font-bold text-[#be123c]">&#x26A0; Drift</span>' : ''}
+              </div>
+              <div class="text-xs font-bold text-[#1f2933] mt-1.5 truncate">${n.short}</div>
+              <div class="text-[0.75rem] text-[#616e7c] truncate">${n.owner}</div>
+            </div>
+          `).join("")}
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  updateBlastSimulation();
+}
+
+function toggleMapLayer(kind, checked) {
+  visibleKinds[kind] = checked;
+  renderSwimlaneMap();
+  requestAnimationFrame(() => drawMapEdges());
+}
+
+function onMapNodeClick(nodeId) {
+  currentFocusId = nodeId;
+  const simTarget = document.getElementById("blastTarget").value;
+  if (simTarget === "none") {
+    highlightFocusedMapNode(nodeId);
+    renderMapSideInspector(nodeId);
+  } else {
+    renderMapSideInspector(nodeId, true);
+  }
+}
+
+function highlightFocusedMapNode(nodeId) {
+  document.querySelectorAll(".map-node").forEach(el => el.classList.remove("focused"));
+  const target = document.getElementById("map-node-" + nodeId);
+  if (target) target.classList.add("focused");
+}
+
+function computeBlastHops(originId, changeType) {
+  // Impact propagates to callers/consumers & services touching the mutated entity
+  const hop1 = new Set();
+  const hop2 = new Set();
+
+  EDGES.forEach(e => {
+    if (e.from === originId) hop1.add(e.to);
+    if (e.to === originId && e.type !== "adr") hop1.add(e.from);
+  });
+
+  if (changeType !== "additive") {
+    hop1.forEach(h1 => {
+      EDGES.forEach(e => {
+        if (e.from === h1 && e.to !== originId && !hop1.has(e.to)) hop2.add(e.to);
+      });
+    });
+  }
+  return { hop1, hop2 };
+}
+
+function triggerQuickDemoBlast() {
+  document.getElementById("blastTarget").value = "ent_invoice";
+  document.getElementById("blastChangeType").value = "breaking";
+  updateBlastSimulation();
+}
+
+function resetBlastSimulation() {
+  document.getElementById("blastTarget").value = "none";
+  updateBlastSimulation();
+}
+
+function updateBlastSimulation() {
+  const originId = document.getElementById("blastTarget").value;
+  const changeType = document.getElementById("blastChangeType").value;
+
+  document.querySelectorAll(".map-node").forEach(el => {
+    el.classList.remove("blast-origin", "blast-hop1", "blast-hop2", "dimmed", "focused");
+  });
+
+  if (originId === "none") {
+    highlightFocusedMapNode(currentFocusId);
+    renderMapSideInspector(currentFocusId);
+    drawMapEdges(null);
+    return;
+  }
+
+  const { hop1, hop2 } = computeBlastHops(originId, changeType);
+  Object.keys(NODES).forEach(id => {
+    const el = document.getElementById("map-node-" + id);
+    if (!el) return;
+    if (id === originId) el.classList.add("blast-origin");
+    else if (hop1.has(id)) el.classList.add("blast-hop1");
+    else if (hop2.has(id)) el.classList.add("blast-hop2");
+    else el.classList.add("dimmed");
+  });
+
+  renderBlastManifest(originId, changeType, hop1, hop2);
+  drawMapEdges({ originId, hop1, hop2 });
+}
+
+function drawMapEdges(blastState = null) {
+  const svg = document.getElementById("mapSvg");
+  const container = document.getElementById("canvasContainer");
+  if (!svg || !container) return;
+
+  const showDrift = document.getElementById("showDriftEdgesChk").checked;
+  const cRect = container.getBoundingClientRect();
+  svg.setAttribute("viewBox", `0 0 ${cRect.width} ${cRect.height}`);
+
+  let defs = `
+    <defs>
+      <marker id="arrow-normal" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+        <polygon points="0 0, 7 3.5, 0 7" fill="#94a3b8" />
+      </marker>
+      <marker id="arrow-blast" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+        <polygon points="0 0, 7 3.5, 0 7" fill="#e11d48" />
+      </marker>
+      <marker id="arrow-drift" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+        <polygon points="0 0, 7 3.5, 0 7" fill="#be123c" />
+      </marker>
+    </defs>
+  `;
+
+  let paths = "";
+  EDGES.forEach(e => {
+    if (e.type === "drift" && !showDrift) return;
+    const fromEl = document.getElementById("map-node-" + e.from);
+    const toEl = document.getElementById("map-node-" + e.to);
+    if (!fromEl || !toEl) return;
+
+    const r1 = fromEl.getBoundingClientRect();
+    const r2 = toEl.getBoundingClientRect();
+
+    const x1 = r1.left - cRect.left + r1.width / 2;
+    const y1 = r1.top - cRect.top + r1.height / 2;
+    const x2 = r2.left - cRect.left + r2.width / 2;
+    const y2 = r2.top - cRect.top + r2.height / 2;
+
+    const dx = (x2 - x1) * 0.35;
+    const dy = (y2 - y1) * 0.15;
+    const d = `M ${x1} ${y1} C ${x1 + dx} ${y1 - dy}, ${x2 - dx} ${y2 + dy}, ${x2} ${y2}`;
+
+    let stroke = "#cbd5e1";
+    let width = 1.6;
+    let marker = "url(#arrow-normal)";
+    let extraClass = "";
+    let opacity = 0.78;
+
+    if (e.type === "drift") {
+      stroke = "#be123c";
+      width = 2.3;
+      marker = "url(#arrow-drift)";
+      extraClass = "edge-animated";
+      opacity = 0.95;
+    }
+
+    if (blastState) {
+      const involved =
+        e.from === blastState.originId ||
+        e.to === blastState.originId ||
+        (blastState.hop1.has(e.from) && blastState.hop2.has(e.to));
+      if (involved) {
+        stroke = "#e11d48";
+        width = 2.5;
+        marker = "url(#arrow-blast)";
+        extraClass = "edge-animated";
+        opacity = 1;
+      } else {
+        opacity = 0.15;
+      }
+    }
+
+    paths += `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${width}" stroke-opacity="${opacity}" marker-end="${marker}" class="${extraClass}" />`;
+  });
+
+  svg.innerHTML = defs + paths;
+}
+
+function renderMapSideInspector(nodeId) {
+  const n = NODES[nodeId];
+  document.getElementById("mapSidePanel").innerHTML = `
+    <div class="flex items-center justify-between">
+      <span class="text-[0.8125rem] font-bold px-2 py-0.5 rounded border ${kindBadgeClass(n.kind)}">${n.kind}</span>
+      <span class="text-xs text-[#52606d]">${n.owner}</span>
+    </div>
+    <h3 class="text-lg font-bold text-[#1f2933]">${n.label}</h3>
+    <p class="text-xs text-[#3e4c59] leading-relaxed">${n.summary}</p>
+    <div class="p-3 rounded-xl bg-[#faf8f5] border border-[#e7e2d9] text-xs space-y-1.5">
+      <div><strong>Context:</strong> ${n.contextLabel}</div>
+      <div><strong>Aliases:</strong> ${n.aliases.join(", ") || "none"}</div>
+      <div><strong>Source:</strong> <code class="text-[0.8125rem]">${n.repoPath}</code></div>
+    </div>
+    <div class="flex gap-2 pt-1">
+      <button onclick="switchLens('neighborhood'); focusEntity('${n.id}')" class="flex-1 text-xs py-2 px-3 rounded-xl bg-[#0f766e] text-white font-semibold hover:bg-[#115e59]">
+        Open Neighborhood Flow
+      </button>
+    </div>
+  `;
+}
+
+function renderBlastManifest(originId, changeType, hop1, hop2) {
+  const origin = NODES[originId];
+  const hop1Nodes = [...hop1].map(id => NODES[id]);
+  const hop2Nodes = [...hop2].map(id => NODES[id]);
+  const owners = [...new Set([origin.owner, ...hop1Nodes.map(n => n.owner), ...hop2Nodes.map(n => n.owner)])];
+
+  const hasHiddenDriftHit = hop1.has("svc_checkout") && originId === "ent_invoice";
+
+  document.getElementById("mapSidePanel").innerHTML = `
+    <div class="flex items-center justify-between">
+      <span class="text-[0.8125rem] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[#fff1f2] text-[#be123c] border border-[#fecdd3]">Blast-Radius Report</span>
+      <span class="text-xs font-semibold text-[#52606d]">${hop1Nodes.length + hop2Nodes.length} nodes hit</span>
+    </div>
+    <div>
+      <h3 class="text-base font-bold text-[#1f2933]">Mutating ${origin.label}</h3>
+      <p class="text-xs text-[#52606d] mt-0.5">Mode: ${changeType.replace('_', ' ')}</p>
+    </div>
+
+    ${hasHiddenDriftHit ? `
+      <div class="p-3 rounded-xl bg-[#fff1f2] border border-[#fda4af] text-xs text-[#9f1239]">
+        <strong>&#x26A0; Hidden Coupling Caught:</strong> <code>svc:checkout-worker</code> will break because of an unauthorized direct SQL query into <code>billing.invoices</code> (<code>reconcile.ts:84</code>) that standard OpenAPI checks would miss!
+      </div>
+    ` : ""}
+
+    <div class="space-y-2">
+      <div class="text-[0.8125rem] font-bold uppercase text-[#be123c]">1-Hop Direct Breakage (${hop1Nodes.length})</div>
+      ${hop1Nodes.map(n => `
+        <div onclick="switchLens('neighborhood'); focusEntity('${n.id}')" class="cursor-pointer p-2.5 rounded-lg bg-[#fff1f2] border border-[#fecdd3] text-xs flex items-center justify-between">
+          <span class="font-bold text-[#1f2933]">${n.label}</span>
+          <span class="text-[0.75rem] text-[#9f1239]">${n.owner}</span>
+        </div>
+      `).join("")}
+    </div>
+
+    ${hop2Nodes.length ? `
+      <div class="space-y-2">
+        <div class="text-[0.8125rem] font-bold uppercase text-[#b45309]">2-Hop Transitive Consumers (${hop2Nodes.length})</div>
+        ${hop2Nodes.map(n => `
+          <div onclick="switchLens('neighborhood'); focusEntity('${n.id}')" class="cursor-pointer p-2.5 rounded-lg bg-[#fffbeb] border border-[#fde68a] text-xs flex items-center justify-between">
+            <span class="font-semibold text-[#1f2933]">${n.label}</span>
+            <span class="text-[0.75rem] text-[#92400e]">${n.owner}</span>
+          </div>
+        `).join("")}
+      </div>
+    ` : ""}
+
+    <div class="p-3 rounded-xl bg-[#faf8f5] border border-[#e7e2d9] text-xs">
+      <div class="font-bold text-[#1f2933] mb-1">Teams Required on PR Review:</div>
+      <div class="flex flex-wrap gap-1.5">
+        ${owners.map(o => `<span class="px-2 py-0.5 rounded bg-white border border-[#d6d0c4] font-mono text-[0.8125rem]">${o}</span>`).join("")}
+      </div>
+    </div>
+  `;
+}
+
+// ============================================================================
+// LENS 3 & LENS 4 RENDERERS
+// ============================================================================
+function renderDriftCards() {
+  document.getElementById("driftCardsContainer").innerHTML = DRIFT_CASES.map(d => `
+    <div class="card-surface rounded-2xl p-5 shadow-sm flex flex-col justify-between space-y-4">
+      <div class="space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[0.75rem] font-bold uppercase px-2 py-0.5 rounded ${d.severity === 'Critical' ? 'bg-[#fff1f2] text-[#be123c] border border-[#fecdd3]' : 'bg-[#fffbeb] text-[#b45309] border border-[#fde68a]'}">${d.severity}</span>
+          <span class="text-[0.8125rem] text-[#52606d] font-medium">${d.kind}</span>
+        </div>
+        <h3 class="text-base font-bold text-[#1f2933]">${d.title}</h3>
+
+        <div class="p-3 rounded-xl bg-[#f0fdfa] border border-[#99f6e4] text-xs space-y-1">
+          <div class="font-bold text-[#0f766e] uppercase text-[0.75rem]">Normative Rule (TBox / ADR)</div>
+          <p class="text-[#1f2933] leading-relaxed">${d.normative}</p>
+        </div>
+
+        <div class="p-3 rounded-xl bg-[#fff1f2] border border-[#fecdd3] text-xs space-y-1">
+          <div class="font-bold text-[#be123c] uppercase text-[0.75rem]">Observed Reality (Extractor)</div>
+          <p class="text-[#1f2933] leading-relaxed">${d.observed}</p>
+        </div>
+
+        <p class="text-xs text-[#52606d] leading-relaxed"><strong>Factory Impact:</strong> ${d.impact}</p>
+      </div>
+
+      <div class="pt-3 border-t border-[#f0ebe1] flex items-center justify-between gap-2">
+        <button onclick="switchLens('neighborhood'); focusEntity('${d.focusId}')" class="text-xs font-semibold text-[#0f766e] hover:underline">
+          Inspect in Graph &#x2192;
+        </button>
+        <a href="mcp-workbench.html" class="text-xs px-2.5 py-1 rounded-lg bg-[#1f2933] text-white font-medium hover:bg-[#323f4b]">
+          Triage in Governor
+        </a>
+      </div>
+    </div>
+  `).join("");
+}
+
+function selectEpoch(idx) {
+  document.querySelectorAll(".epoch-btn").forEach((b, i) => {
+    b.className = i === idx
+      ? "epoch-btn p-3 rounded-xl border-2 border-[#0f766e] bg-[#f0fdfa] text-left transition-all shadow-sm"
+      : "epoch-btn p-3 rounded-xl border border-[#e7e2d9] bg-white hover:bg-[#faf8f5] text-left transition-all";
+  });
+  const ep = EPOCHS[idx];
+  document.getElementById("epochBadge").textContent = ep.badge;
+  document.getElementById("epochNarrativeCard").innerHTML = `
+    <h3 class="text-base font-bold text-[#1f2933]">${ep.title}</h3>
+    <p class="text-sm text-[#3e4c59] leading-relaxed">${ep.story}</p>
+    <div class="p-3 rounded-lg bg-white border border-[#e7e2d9] text-xs text-[#0f766e]">
+      <strong>Agent Harness Implication:</strong> ${ep.delta}
+    </div>
+  `;
+}
+
+window.addEventListener("resize", () => {
+  if (currentLens === "map") {
+    const originId = document.getElementById("blastTarget").value;
+    if (originId === "none") drawMapEdges(null);
+    else updateBlastSimulation();
+  }
+});
+
+document.addEventListener("click", (e) => {
+  const sBox = document.getElementById("searchResults");
+  const sInp = document.getElementById("entitySearch");
+  if (!sBox.contains(e.target) && e.target !== sInp) {
+    sBox.classList.add("hidden");
+  }
+});
+
+window.addEventListener("DOMContentLoaded", () => {
+  renderNeighborhood();
+  renderDriftCards();
+  selectEpoch(2);
+});
+</script>
+<script src="../feedback-widget.js"></script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+# Virtualenvs & Python caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.import_linter_cache/
+*.egg-info/
+dist/
+build/
+
+# Disposable local ontology SQLite cache, pinned vendor jars & worktrees
+.ontology/cache.sqlite*
+.tools/
+.worktrees/
+worktrees/
+
+# Local feedback & OS noise
+.DS_Store
+*.tmp
+test-output.log

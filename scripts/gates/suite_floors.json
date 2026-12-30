@@ -1,0 +1,10 @@
+{
+  "guardrails": {
+    "min_passed": 16,
+    "max_skipped": 0
+  },
+  "unit": {
+    "min_passed": 196,
+    "max_skipped": 0
+  }
+}

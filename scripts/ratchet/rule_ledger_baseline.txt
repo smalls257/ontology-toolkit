@@ -1,0 +1,1 @@
+# Delete-only baseline for ONT-LEDGER-R001. Must remain empty in greenfield repo.

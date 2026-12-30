@@ -1,0 +1,24 @@
+# Root lint baseline for every Python surface (src/ontology_toolkit, scripts, tests).
+#
+# C901 / PLR0912 / PLR0915 are deliberately omitted (ONT-COMP-R001): ruff only
+# supports per-FILE suppressions, so exempting one function uncaps the whole file.
+# lizard owns per-function cyclomatic complexity (CCN <= 15) via
+# scripts/gates/check_complexity.sh and delete-only .lizard-whitelist.txt.
+
+target-version = "py312"
+line-length = 120
+
+extend-exclude = [
+    ".venv",
+    "venv",
+    ".worktrees",
+    "worktrees",
+]
+
+[lint]
+select = ["E9", "F"]
+
+[lint.per-file-ignores]
+"**/__init__.py" = ["F401"]
+"**/tests/**" = ["F401"]
+"**/conftest.py" = ["F401"]

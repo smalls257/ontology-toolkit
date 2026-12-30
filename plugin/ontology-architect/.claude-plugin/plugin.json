@@ -1,0 +1,8 @@
+{
+  "name": "ontology-architect",
+  "version": "0.1.0",
+  "description": "Elicitation, brownfield bootstrapping, and governance ontology plugin (--mode elicitation, 11 tools) for staging and ratifying proposals, detecting polysemy, quarantining drift, and ingesting unstructured documents.",
+  "license": "MIT",
+  "hooks": "./hooks/hooks.json",
+  "mcpServers": "./.mcp.json"
+}

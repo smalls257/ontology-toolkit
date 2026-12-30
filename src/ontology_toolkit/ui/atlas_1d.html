@@ -1,0 +1,1254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ontology Toolkit (1D Hybrid) — Current-State Blueprint Atlas</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html { font-size: 100%; line-height: 1.5; -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background-color: #faf8f5;
+    color: #1f2933;
+    font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  button, input, select { font-family: inherit; font-size: inherit; color: inherit; }
+  button { background: transparent; border: 0; cursor: pointer; }
+  h1, h2, h3, p { margin: 0; }
+  table { border-collapse: collapse; }
+  .card-surface { background-color: #ffffff; border: 1px solid #e7e2d9; }
+  .schematic-well {
+    background-color: #f6f3ec;
+    background-image:
+      linear-gradient(to right, rgba(31, 41, 51, 0.045) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(31, 41, 51, 0.045) 1px, transparent 1px),
+      linear-gradient(to right, rgba(15, 118, 110, 0.09) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(15, 118, 110, 0.09) 1px, transparent 1px);
+    background-size: 22px 22px, 22px 22px, 110px 110px, 110px 110px;
+  }
+  .nav-tab.active { background-color: #1f2933; color: #faf8f5; border-color: #1f2933; }
+  .zoom-btn.active { background-color: #0f766e; color: #ffffff; border-color: #0f766e; }
+  .mode-chip.active { background-color: #1f2933; color: #ffffff; border-color: #1f2933; }
+  @keyframes marchDash { to { stroke-dashoffset: -24; } }
+  .track-animated { stroke-dasharray: 8 4; animation: marchDash 0.7s linear infinite; }
+  @keyframes hotspotBreath {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.25); opacity: 0.78; }
+  }
+  .hotspot-pulse { transform-box: fill-box; transform-origin: center; animation: hotspotBreath 1.8s ease-in-out infinite; }
+
+  /* Offline utility classes */
+  .hidden { display: none !important; }
+  .block { display: block; }
+  .inline-block { display: inline-block; }
+  .flex { display: flex; }
+  .inline-flex { display: inline-flex; }
+  .grid { display: grid; }
+  .flex-col { flex-direction: column; }
+  .flex-wrap { flex-wrap: wrap; }
+  .flex-1 { flex: 1 1 0%; }
+  .shrink-0 { flex-shrink: 0; }
+  .items-center { align-items: center; }
+  .items-start { align-items: flex-start; }
+  .justify-between { justify-content: space-between; }
+  .justify-center { justify-content: center; }
+  .grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+  .col-span-2 { grid-column: span 2 / span 2; }
+
+  .sticky { position: sticky; }
+  .relative { position: relative; }
+  .absolute { position: absolute; }
+  .top-0 { top: 0; }
+  .right-0 { right: 0; }
+  .z-30 { z-index: 30; }
+  .z-50 { z-index: 50; }
+  .backdrop-blur-sm { backdrop-filter: blur(4px); }
+
+  .w-full { width: 100%; }
+  .w-8 { width: 2rem; }
+  .h-8 { height: 2rem; }
+  .w-60 { width: 15rem; }
+  .w-80 { width: 20rem; }
+  .w-3\.5 { width: 0.875rem; }
+  .h-1\.5 { height: 0.375rem; }
+  .w-2\.5 { width: 0.625rem; }
+  .h-2\.5 { height: 0.625rem; }
+  .h-auto { height: auto; }
+  .min-h-screen { min-height: 100vh; }
+  .max-w-\[92rem\] { max-width: 92rem; }
+  .max-w-3xl { max-width: 48rem; }
+  .max-w-xl { max-width: 36rem; }
+  .min-w-\[680px\] { min-width: 680px; }
+  .max-h-64 { max-height: 16rem; }
+  .max-h-44 { max-height: 11rem; }
+  .mx-auto { margin-left: auto; margin-right: auto; }
+
+  .overflow-hidden { overflow: hidden; }
+  .overflow-x-auto { overflow-x: auto; }
+  .overflow-y-auto { overflow-y: auto; }
+
+  .gap-1 { gap: 0.25rem; }
+  .gap-1\.5 { gap: 0.375rem; }
+  .gap-2 { gap: 0.5rem; }
+  .gap-2\.5 { gap: 0.625rem; }
+  .gap-3 { gap: 0.75rem; }
+  .gap-4 { gap: 1rem; }
+  .gap-5 { gap: 1.25rem; }
+
+  .p-1\.5 { padding: 0.375rem; }
+  .p-2 { padding: 0.5rem; }
+  .p-2\.5 { padding: 0.625rem; }
+  .p-3 { padding: 0.75rem; }
+  .p-3\.5 { padding: 0.875rem; }
+  .p-4 { padding: 1rem; }
+  .p-5 { padding: 1.25rem; }
+  .p-6 { padding: 1.5rem; }
+  .p-10 { padding: 2.5rem; }
+  .px-1 { padding-left: 0.25rem; padding-right: 0.25rem; }
+  .px-1\.5 { padding-left: 0.375rem; padding-right: 0.375rem; }
+  .px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
+  .px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; }
+  .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+  .px-3\.5 { padding-left: 0.875rem; padding-right: 0.875rem; }
+  .px-4 { padding-left: 1rem; padding-right: 1rem; }
+  .px-5 { padding-left: 1.25rem; padding-right: 1.25rem; }
+  .py-0\.2 { padding-top: 0.05rem; padding-bottom: 0.05rem; }
+  .py-0\.5 { padding-top: 0.125rem; padding-bottom: 0.125rem; }
+  .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+  .py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
+  .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+  .py-2\.5 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
+  .py-3 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+  .py-3\.5 { padding-top: 0.875rem; padding-bottom: 0.875rem; }
+  .py-5 { padding-top: 1.25rem; padding-bottom: 1.25rem; }
+  .pt-0\.5 { padding-top: 0.125rem; }
+  .pt-2 { padding-top: 0.5rem; }
+  .pb-2\.5 { padding-bottom: 0.625rem; }
+  .pb-3 { padding-bottom: 0.75rem; }
+  .pb-4 { padding-bottom: 1rem; }
+  .pr-0\.5 { padding-right: 0.125rem; }
+  .pr-4 { padding-right: 1rem; }
+
+  .mt-0\.5 { margin-top: 0.125rem; }
+  .mt-1 { margin-top: 0.25rem; }
+  .mt-1\.5 { margin-top: 0.375rem; }
+  .mr-1 { margin-right: 0.25rem; }
+  .mb-2 { margin-bottom: 0.5rem; }
+  .ml-1 { margin-left: 0.25rem; }
+
+  .space-y-0\.5 > * + * { margin-top: 0.125rem; }
+  .space-y-1\.5 > * + * { margin-top: 0.375rem; }
+  .space-y-2 > * + * { margin-top: 0.5rem; }
+  .space-y-2\.5 > * + * { margin-top: 0.625rem; }
+  .space-y-3 > * + * { margin-top: 0.75rem; }
+  .space-y-4 > * + * { margin-top: 1rem; }
+  .space-y-5 > * + * { margin-top: 1.25rem; }
+  .space-y-6 > * + * { margin-top: 1.5rem; }
+  .divide-y > * + * { border-top: 1px solid #f0ebe1; }
+
+  .border { border: 1px solid #e7e2d9; }
+  .border-2 { border: 2px solid #e7e2d9; }
+  .border-b { border-bottom: 1px solid #e7e2d9; }
+  .border-t { border-top: 1px solid #e7e2d9; }
+  .border-x { border-left: 1px solid #e7e2d9; border-right: 1px solid #e7e2d9; }
+  .border-l-4 { border-left-width: 4px; border-left-style: solid; }
+  .border-dashed { border-style: dashed; }
+  .border-collapse { border-collapse: collapse; }
+  .border-\[\#e7e2d9\] { border-color: #e7e2d9; }
+  .border-\[\#d6d0c4\] { border-color: #d6d0c4; }
+  .border-\[\#f0ebe1\] { border-color: #f0ebe1; }
+  .border-\[\#99f6e4\] { border-color: #99f6e4; }
+  .border-\[\#fecdd3\] { border-color: #fecdd3; }
+  .border-\[\#fda4af\] { border-color: #fda4af; }
+  .border-\[\#fde68a\] { border-color: #fde68a; }
+  .border-\[\#bfdbfe\] { border-color: #bfdbfe; }
+  .border-\[\#c7d2fe\] { border-color: #c7d2fe; }
+  .border-\[\#0f766e\] { border-color: #0f766e; }
+  .border-\[\#d97706\] { border-color: #d97706; }
+  .border-l-\[\#0f766e\] { border-left-color: #0f766e; }
+
+  .rounded { border-radius: 0.25rem; }
+  .rounded-lg { border-radius: 0.5rem; }
+  .rounded-xl { border-radius: 0.75rem; }
+  .rounded-2xl { border-radius: 1rem; }
+  .rounded-full { border-radius: 9999px; }
+
+  .bg-white { background-color: #ffffff; }
+  .bg-\[\#faf8f5\]\/95 { background-color: rgba(250, 248, 245, 0.95); }
+  .bg-\[\#faf8f5\] { background-color: #faf8f5; }
+  .bg-\[\#f1ede6\] { background-color: #f1ede6; }
+  .bg-\[\#f0fdfa\] { background-color: #f0fdfa; }
+  .bg-\[\#fff1f2\] { background-color: #fff1f2; }
+  .bg-\[\#ffe4e6\] { background-color: #ffe4e6; }
+  .bg-\[\#fffbeb\] { background-color: #fffbeb; }
+  .bg-\[\#eff6ff\] { background-color: #eff6ff; }
+  .bg-\[\#eef2ff\] { background-color: #eef2ff; }
+  .bg-\[\#0f766e\] { background-color: #0f766e; }
+  .bg-\[\#1f2933\] { background-color: #1f2933; }
+  .bg-\[\#be123c\] { background-color: #be123c; }
+  .bg-\[\#0d9488\] { background-color: #0d9488; }
+  .bg-\[\#2563eb\] { background-color: #2563eb; }
+  .bg-\[\#d97706\] { background-color: #d97706; }
+  .bg-\[\#ec4899\] { background-color: #ec4899; }
+
+  .text-xs { font-size: 0.75rem; line-height: 1rem; }
+  .text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+  .text-base { font-size: 1rem; line-height: 1.5rem; }
+  .text-lg { font-size: 1.125rem; line-height: 1.75rem; }
+  .text-xl { font-size: 1.25rem; line-height: 1.75rem; }
+  .text-2xl { font-size: 1.5rem; line-height: 2rem; }
+  .text-\[0\.75rem\] { font-size: 0.75rem; }
+  .text-\[0\.8125rem\] { font-size: 0.8125rem; }
+
+  .font-normal { font-weight: 400; }
+  .font-medium { font-weight: 500; }
+  .font-semibold { font-weight: 600; }
+  .font-bold { font-weight: 700; }
+  .font-black { font-weight: 900; }
+  .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+  .uppercase { text-transform: uppercase; }
+  .tracking-tight { letter-spacing: -0.025em; }
+  .tracking-wider { letter-spacing: 0.05em; }
+  .leading-snug { line-height: 1.375; }
+  .leading-relaxed { line-height: 1.625; }
+  .text-left { text-align: left; }
+  .text-right { text-align: right; }
+  .text-center { text-align: center; }
+  .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .text-white { color: #ffffff; }
+  .text-\[\#1f2933\] { color: #1f2933; }
+  .text-\[\#3e4c59\] { color: #3e4c59; }
+  .text-\[\#52606d\] { color: #52606d; }
+  .text-\[\#0f766e\] { color: #0f766e; }
+  .text-\[\#be123c\] { color: #be123c; }
+  .text-\[\#9f1239\] { color: #9f1239; }
+  .text-\[\#b45309\] { color: #b45309; }
+  .text-\[\#92400e\] { color: #92400e; }
+  .text-\[\#1d4ed8\] { color: #1d4ed8; }
+  .text-\[\#4338ca\] { color: #4338ca; }
+  .text-\[\#e4e7eb\] { color: #e4e7eb; }
+  .text-\[\#5eead4\] { color: #5eead4; }
+  .text-\[\#cbd2d9\] { color: #cbd2d9; }
+  .text-slate-300 { color: #cbd5e1; }
+
+  .opacity-75 { opacity: 0.75; }
+  .select-none { user-select: none; }
+  .cursor-pointer { cursor: pointer; }
+  .rotate-45 { transform: rotate(45deg); }
+  .shadow-sm { box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05); }
+  .shadow-md { box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -2px rgba(0, 0, 0, 0.05); }
+  .shadow-xl { box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1); }
+  .transition-colors { transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease; }
+  .transition-shadow { transition: box-shadow 0.15s ease; }
+
+  .hover\:bg-\[\#ffe4e6\]:hover { background-color: #ffe4e6; }
+  .hover\:bg-\[\#f1ede6\]:hover { background-color: #f1ede6; }
+  .hover\:bg-\[\#ccfbf1\]:hover { background-color: #ccfbf1; }
+  .hover\:bg-\[\#faf8f5\]:hover { background-color: #faf8f5; }
+  .hover\:bg-\[\#0f766e\]:hover { background-color: #0f766e; }
+  .hover\:bg-\[\#f0fdfa\]:hover { background-color: #f0fdfa; }
+  .hover\:bg-\[\#323f4b\]:hover { background-color: #323f4b; }
+  .hover\:text-\[\#1f2933\]:hover { color: #1f2933; }
+  .hover\:underline:hover { text-decoration: underline; }
+  .hover\:shadow-md:hover { box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.06); }
+  .focus\:outline-none:focus { outline: none; }
+  .focus\:border-\[\#0f766e\]:focus { border-color: #0f766e; }
+
+  @media (min-width: 640px) {
+    .sm\:px-6 { padding-left: 1.5rem; padding-right: 1.5rem; }
+    .sm\:w-64 { width: 16rem; }
+    .sm\:text-2xl { font-size: 1.5rem; line-height: 2rem; }
+    .sm\:text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+  }
+  @media (min-width: 768px) {
+    .md\:flex-row { flex-direction: row; }
+    .md\:items-center { align-items: center; }
+    .md\:justify-between { justify-content: space-between; }
+    .md\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .md\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (min-width: 1024px) {
+    .lg\:flex-row { flex-direction: row; }
+    .lg\:items-center { align-items: center; }
+    .lg\:justify-between { justify-content: space-between; }
+    .lg\:grid-cols-12 { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+    .lg\:col-span-3 { grid-column: span 3 / span 3; }
+    .lg\:col-span-4 { grid-column: span 4 / span 4; }
+    .lg\:col-span-6 { grid-column: span 6 / span 6; }
+    .lg\:col-span-8 { grid-column: span 8 / span 8; }
+    .lg\:sticky { position: sticky; }
+    .lg\:top-36 { top: 9rem; }
+  }
+  @media (min-width: 1280px) {
+    .xl\:flex { display: flex !important; }
+    .xl\:flex-row { flex-direction: row; }
+    .xl\:items-center { align-items: center; }
+    .xl\:justify-between { justify-content: space-between; }
+  }
+</style>
+</head>
+<body class="antialiased min-h-screen flex flex-col">
+
+<header class="sticky top-0 z-30 border-b border-[#e7e2d9] bg-[#faf8f5]/95 backdrop-blur-sm">
+  <div class="max-w-[92rem] mx-auto px-4 sm:px-6 py-3.5 space-y-3">
+    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-[#0f766e] text-white font-bold text-sm">&#x25C8;</span>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-[#1f2933]">Current-State Ontology Atlas</h1>
+          <span id="coveragePill" class="text-[0.8125rem] font-semibold px-2.5 py-0.5 rounded-full bg-[#f0fdfa] text-[#0f766e] border border-[#99f6e4]"></span>
+          <button id="driftPill" data-action="switch-tab" data-tab="drift" class="text-[0.8125rem] font-semibold px-2.5 py-0.5 rounded-full bg-[#fff1f2] text-[#be123c] border border-[#fecdd3] hover:bg-[#ffe4e6] transition-colors"></button>
+        </div>
+        <p class="text-xs sm:text-sm text-[#52606d] mt-0.5">Pinned schematic relationships &amp; 3-level semantic zoom paired with plain-English cards, provenance &amp; drift tables.</p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="inline-flex items-center rounded-xl border border-[#d6d0c4] bg-white overflow-hidden text-xs font-bold">
+          <button data-action="adjust-font" data-delta="-12.5" title="Decrease text size" class="px-2.5 py-2 hover:bg-[#f1ede6] text-[#3e4c59]">A-</button>
+          <span id="fontScaleLabel" class="px-2 py-2 border-x border-[#e7e2d9] text-[#0f766e] font-mono">125%</span>
+          <button data-action="adjust-font" data-delta="12.5" title="Increase text size" class="px-2.5 py-2 hover:bg-[#f1ede6] text-[#3e4c59]">A+</button>
+        </div>
+        <button id="refreshBtn" data-action="refresh-api" class="hidden text-xs px-3 py-2 rounded-xl border border-[#0f766e] bg-[#f0fdfa] text-[#0f766e] font-bold hover:bg-[#ccfbf1] transition-colors">
+          &#x21BB; Refresh from .ontology/
+        </button>
+        <div class="relative">
+          <input id="searchInput" type="text" placeholder="Jump to entity, service, alias, ADR..." class="w-60 sm:w-64 text-xs px-3 py-2 rounded-xl border border-[#d6d0c4] bg-white text-[#1f2933] focus:outline-none focus:border-[#0f766e]">
+          <div id="searchDropdown" class="hidden absolute right-0 mt-1 w-80 bg-white border border-[#e7e2d9] rounded-xl shadow-xl z-50 max-h-64 overflow-y-auto divide-y divide-[#f0ebe1]"></div>
+        </div>
+        <select id="ctxFilterSelect" class="text-xs px-3 py-2 rounded-xl border border-[#d6d0c4] bg-white text-[#1f2933] font-medium"></select>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <nav class="flex flex-wrap gap-1.5" aria-label="Explorer Views">
+        <button data-action="switch-tab" data-tab="schematic" id="tab-btn-schematic" class="nav-tab active px-3.5 py-1.5 rounded-xl text-xs font-semibold border border-[#e7e2d9] transition-colors">
+          1. Schematic Map &amp; Inspector <span class="opacity-75 font-normal">(L1 / L2 / L3 Zoom)</span>
+        </button>
+        <button data-action="switch-tab" data-tab="neighborhood" id="tab-btn-neighborhood" class="nav-tab px-3.5 py-1.5 rounded-xl text-xs font-semibold border border-[#e7e2d9] bg-white text-[#3e4c59] hover:bg-[#f1ede6] transition-colors">
+          2. Focused 1-Hop Neighborhood
+        </button>
+        <button data-action="switch-tab" data-tab="drift" id="tab-btn-drift" class="nav-tab px-3.5 py-1.5 rounded-xl text-xs font-semibold border border-[#e7e2d9] bg-white text-[#3e4c59] hover:bg-[#f1ede6] transition-colors">
+          3. Drift Radar &amp; Coupling Matrix <span id="driftTabCount" class="ml-1 px-1.5 py-0.2 rounded bg-[#ffe4e6] text-[#be123c] text-[0.75rem]">0</span>
+        </button>
+        <button data-action="switch-tab" data-tab="vocabulary" id="tab-btn-vocabulary" class="nav-tab px-3.5 py-1.5 rounded-xl text-xs font-semibold border border-[#e7e2d9] bg-white text-[#3e4c59] hover:bg-[#f1ede6] transition-colors">
+          4. Vocabulary &amp; Polysemy Map <span id="polyTabCount" class="ml-1 px-1.5 py-0.2 rounded bg-[#fffbeb] text-[#b45309] text-[0.75rem]">0</span>
+        </button>
+      </nav>
+      <div id="breadcrumbBar" class="text-[0.8125rem] text-[#52606d] hidden xl:flex items-center gap-1.5"></div>
+    </div>
+  </div>
+</header>
+
+<main class="max-w-[92rem] mx-auto px-4 sm:px-6 py-5 flex-1 w-full space-y-5">
+  <div id="apiErrorBanner" class="hidden rounded-2xl px-5 py-3 bg-[#fff1f2] border border-[#fda4af] text-xs font-semibold text-[#be123c]"></div>
+  <div id="takeawayBanner" class="rounded-2xl px-5 py-3.5 bg-[#f0fdfa] border border-[#99f6e4] flex flex-col md:flex-row md:items-center md:justify-between gap-3"></div>
+
+  <section id="panel-empty" class="hidden card-surface rounded-2xl p-10 text-center space-y-3 shadow-sm">
+    <div class="text-2xl">&#x25C8;</div>
+    <h2 class="text-lg font-bold text-[#1f2933]">Workspace Ready — No Entities Indexed Yet</h2>
+    <p class="text-sm text-[#52606d] max-w-xl mx-auto">Run <code class="px-2 py-0.5 rounded bg-[#faf8f5] border border-[#e7e2d9] font-mono text-xs">ont scan &lt;repos&gt; &amp;&amp; ont bootstrap-tbox</code> to populate your Current-State Atlas.</p>
+  </section>
+
+  <section id="panel-schematic" class="tab-panel space-y-4">
+    <div class="card-surface rounded-2xl p-3.5 shadow-sm flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-1.5">
+        <span class="text-[0.75rem] font-bold uppercase tracking-wider text-[#52606d] mr-1">Zoom Level:</span>
+        <button data-action="set-zoom" data-zoom="1" id="zbtn-1" class="zoom-btn px-3 py-1.5 rounded-xl text-xs font-semibold border border-[#e7e2d9] bg-[#faf8f5] text-[#3e4c59]">L1 &bull; Context Trunks</button>
+        <button data-action="set-zoom" data-zoom="2" id="zbtn-2" class="zoom-btn active px-3 py-1.5 rounded-xl text-xs font-semibold border border-[#e7e2d9]">L2 &bull; Metro Relationships</button>
+        <button data-action="set-zoom" data-zoom="3" id="zbtn-3" class="zoom-btn px-3 py-1.5 rounded-xl text-xs font-semibold border border-[#e7e2d9] bg-[#faf8f5] text-[#3e4c59]">L3 &bull; Entity Chip X-Ray</button>
+      </div>
+      <div id="l2OverlayControls" class="flex flex-wrap items-center gap-1.5"></div>
+      <div id="l3EntityControls" class="hidden flex flex-wrap items-center gap-1.5"></div>
+    </div>
+
+    <div id="flowStepperCard" class="hidden card-surface rounded-2xl px-4 py-3 shadow-sm border-l-4 border-l-[#0f766e] flex flex-wrap items-center justify-between gap-3">
+      <div class="space-y-0.5 max-w-3xl">
+        <div class="flex items-center gap-2">
+          <span id="stepperBadge" class="text-[0.75rem] font-bold uppercase px-2 py-0.5 rounded bg-[#0f766e] text-white"></span>
+          <span id="stepperTitle" class="text-sm font-bold text-[#1f2933]"></span>
+        </div>
+        <p id="stepperDesc" class="text-xs text-[#3e4c59]"></p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button data-action="step-walk" data-delta="-1" class="px-3 py-1.5 rounded-xl bg-[#faf8f5] border border-[#d6d0c4] hover:bg-[#f1ede6] text-xs font-bold">&larr; Prev</button>
+        <span id="stepperCount" class="text-xs font-mono font-bold px-1.5">1 / 1</span>
+        <button data-action="step-walk" data-delta="1" class="px-3.5 py-1.5 rounded-xl bg-[#1f2933] text-white hover:bg-[#0f766e] text-xs font-bold">Next Hop &rarr;</button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <div class="lg:col-span-8 card-surface rounded-2xl p-4 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#f0ebe1] pb-2.5">
+          <div>
+            <h2 id="canvasHeading" class="text-sm font-bold text-[#1f2933]">Level 2 — Pinned Bounded-Context Metro Schematic</h2>
+            <p id="canvasSubheading" class="text-[0.8125rem] text-[#52606d]">Click any station or hotspot to inspect its rules &amp; code bindings. Double-click an entity for L3 X-Ray.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-3 text-[0.75rem] font-semibold">
+            <span class="flex items-center gap-1"><span class="w-3.5 h-1.5 rounded bg-[#0d9488] inline-block"></span> Owns/Mutates</span>
+            <span class="flex items-center gap-1"><span class="w-3.5 h-1.5 rounded bg-[#2563eb] inline-block"></span> Domain Ref</span>
+            <span class="flex items-center gap-1"><span class="w-3.5 h-1.5 rounded bg-[#d97706] inline-block"></span> Async Event</span>
+            <span class="flex items-center gap-1 text-[#be123c]"><span class="w-2.5 h-2.5 rotate-45 bg-[#ec4899] inline-block"></span> Drift Hotspot</span>
+          </div>
+        </div>
+        <div class="schematic-well rounded-xl border border-[#e7e2d9] p-2 overflow-x-auto">
+          <svg id="schematicSvg" viewBox="0 0 1160 610" class="w-full min-w-[680px] h-auto select-none"></svg>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[0.8125rem] text-[#52606d] pt-0.5">
+          <span><strong>Pinned Formation:</strong> Left &rarr; Right = Bounded Contexts &bull; Top &rarr; Bottom = Services &rarr; Core Entities &rarr; Events &amp; ADRs</span>
+          <button data-action="switch-tab" data-tab="neighborhood" class="text-[#0f766e] font-semibold hover:underline">Open Full 1-Hop Card View &rarr;</button>
+        </div>
+      </div>
+      <aside id="rightInspectorCard" class="lg:col-span-4 card-surface rounded-2xl p-5 shadow-sm space-y-4 lg:sticky lg:top-36"></aside>
+    </div>
+  </section>
+
+  <section id="panel-neighborhood" class="tab-panel hidden space-y-5">
+    <div class="card-surface rounded-2xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-2">
+      <div id="focusConceptPills" class="flex flex-wrap items-center gap-1.5 text-xs"></div>
+      <button data-action="open-selected-chip" class="text-xs px-3 py-1.5 rounded-xl bg-[#1f2933] text-white font-semibold hover:bg-[#0f766e] transition-colors">View L3 Chip Schematic &rarr;</button>
+    </div>
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <div class="lg:col-span-3 space-y-2.5">
+        <div class="text-xs font-bold uppercase tracking-wider text-[#52606d] px-1">Upstream Producers &amp; Rules</div>
+        <div id="nhUpstream" class="space-y-2.5"></div>
+      </div>
+      <div class="lg:col-span-6">
+        <div id="nhCenterCard" class="card-surface rounded-2xl p-6 shadow-md border-2 border-[#0f766e] space-y-5"></div>
+      </div>
+      <div class="lg:col-span-3 space-y-2.5">
+        <div class="text-xs font-bold uppercase tracking-wider text-[#52606d] px-1">Downstream Consumers &amp; Emits</div>
+        <div id="nhDownstream" class="space-y-2.5"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="panel-drift" class="tab-panel hidden space-y-6">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <div class="lg:col-span-8 space-y-4">
+        <div class="card-surface rounded-2xl p-5 shadow-sm">
+          <span class="text-xs font-bold uppercase tracking-wider text-[#be123c]">Normative TBox vs. Observed Code Reality</span>
+          <h2 class="text-xl font-bold text-[#1f2933] mt-0.5">Active Architectural Drift &amp; Boundary Violations</h2>
+          <p class="text-xs text-[#52606d] mt-1">Deterministic AST + SQL/ORM facts diffed against ratified ADRs without overwriting normative rules.</p>
+        </div>
+        <div id="driftCardsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </div>
+      <div class="lg:col-span-4 card-surface rounded-2xl p-5 shadow-sm space-y-4">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-[#0f766e]">Scale Backbone (DSM)</span>
+          <h3 class="text-base font-bold text-[#1f2933] mt-0.5">Cross-Context Coupling Matrix</h3>
+          <p class="text-xs text-[#52606d] mt-1">Click any active cell to highlight those exact tracks on the Schematic Map.</p>
+        </div>
+        <div class="overflow-x-auto">
+          <div id="fullDsmGrid" class="grid gap-1.5 text-xs font-mono text-center"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card-surface rounded-2xl p-6 shadow-sm">
+      <h3 class="text-base font-bold text-[#1f2933]">Repository Scan Coverage &amp; Fact Provenance Sensor</h3>
+      <p class="text-xs text-[#52606d] mt-0.5">Exposes map edges so humans and agents never mistake an unindexed repo for zero consumers.</p>
+      <div class="overflow-x-auto mt-4">
+        <table class="w-full text-left text-xs border-collapse">
+          <thead>
+            <tr class="border-b border-[#e7e2d9] text-[#52606d]">
+              <th class="py-2.5 pr-4">Bounded Context</th>
+              <th class="py-2.5 pr-4">Owner</th>
+              <th class="py-2.5 pr-4">Observed Facts</th>
+              <th class="py-2.5 pr-4">Ratified ADRs</th>
+              <th class="py-2.5 pr-4">Drift Status</th>
+              <th class="py-2.5">Repo Coverage</th>
+            </tr>
+          </thead>
+          <tbody id="coverageTableBody" class="divide-y divide-[#f0ebe1] text-[#3e4c59]"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="panel-vocabulary" class="tab-panel hidden space-y-5">
+    <div class="card-surface rounded-2xl p-6 shadow-sm space-y-4">
+      <div>
+        <span class="text-xs font-bold uppercase tracking-wider text-[#0f766e]">Current-State Ubiquitous Language</span>
+        <h2 class="text-xl font-bold text-[#1f2933] mt-0.5">Cross-Context Polysemy &amp; Term Disambiguation Map</h2>
+        <p class="text-xs text-[#52606d] mt-1">Shows where identical words mean different things across bounded contexts—preventing human confusion and LLM God-Class merges.</p>
+      </div>
+      <div id="polysemyContainer" class="space-y-4"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+let PAYLOAD = __ATLAS_PAYLOAD__;
+const LIVE_API = __LIVE_API__;
+
+let ZONES = [];
+let NODES = {};
+let TRACKS = [];
+let FLOW_PLAYS = {};
+let CHIP_XRAYS = {};
+let DRIFT_ITEMS = [];
+let COVERAGE_ROWS = [];
+let POLYSEMY_COLLISIONS = [];
+let VIEWBOX = { width: 1160, height: 610 };
+
+let activeTab = "schematic";
+let zoomLevel = 2;
+let overlayMode = "explore";
+let flowStepIdx = 0;
+let selectedId = "";
+let activeChipId = "";
+let filterCtx = "all";
+let brushedZones = null;
+let trail = [];
+let fontScalePct = 125;
+
+function escapeHtml(raw) {
+  return String(raw == null ? "" : raw)
+    .replace(/\\/g, "&#92;")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function applyPayload(data) {
+  PAYLOAD = data || {};
+  ZONES = PAYLOAD.zones || [];
+  NODES = PAYLOAD.nodes || {};
+  TRACKS = PAYLOAD.tracks || [];
+  FLOW_PLAYS = PAYLOAD.flow_plays || {};
+  CHIP_XRAYS = PAYLOAD.chip_xrays || {};
+  DRIFT_ITEMS = PAYLOAD.drift_items || [];
+  COVERAGE_ROWS = PAYLOAD.coverage_rows || [];
+  POLYSEMY_COLLISIONS = PAYLOAD.polysemy_collisions || [];
+  VIEWBOX = PAYLOAD.viewBox || { width: 1160, height: 610 };
+
+  if (overlayMode.startsWith("flow_")) {
+    const play = FLOW_PLAYS[overlayMode];
+    if (!play || !play.steps || !play.steps.length) {
+      overlayMode = "explore";
+      flowStepIdx = 0;
+    } else if (flowStepIdx < 0 || flowStepIdx >= play.steps.length) {
+      flowStepIdx = 0;
+    }
+  } else {
+    flowStepIdx = 0;
+  }
+
+  if (filterCtx !== "all" && !ZONES.some(z => z.id === filterCtx)) {
+    filterCtx = "all";
+  }
+
+  const nodeIds = Object.keys(NODES);
+  if (!selectedId || !NODES[selectedId]) {
+    selectedId = Object.keys(CHIP_XRAYS)[0] || nodeIds[0] || "";
+  }
+  if (!activeChipId || !CHIP_XRAYS[activeChipId]) {
+    activeChipId = Object.keys(CHIP_XRAYS)[0] || "";
+  }
+  trail = selectedId ? [selectedId] : [];
+  syncHeaderChrome();
+}
+
+function adjustFontScale(delta) {
+  fontScalePct = Math.min(162.5, Math.max(87.5, fontScalePct + delta));
+  document.documentElement.style.fontSize = fontScalePct + "%";
+  document.getElementById("fontScaleLabel").textContent = Math.round(fontScalePct) + "%";
+}
+
+async function refreshFromApi() {
+  if (!LIVE_API) return;
+  const btn = document.getElementById("refreshBtn");
+  const errBanner = document.getElementById("apiErrorBanner");
+  btn.textContent = "Refreshing...";
+  try {
+    const resp = await fetch("/api/atlas", { cache: "no-store" });
+    if (!resp.ok) {
+      throw new Error(`HTTP ${resp.status} ${resp.statusText || "Request failed"}`);
+    }
+    const data = await resp.json();
+    errBanner.classList.add("hidden");
+    errBanner.textContent = "";
+    applyPayload(data);
+    renderAll();
+  } catch (err) {
+    errBanner.textContent = `Live refresh failed: ${err && err.message ? err.message : String(err)}`;
+    errBanner.classList.remove("hidden");
+  } finally {
+    btn.innerHTML = "&#x21BB; Refresh from .ontology/";
+  }
+}
+
+function syncHeaderChrome() {
+  const cov = PAYLOAD.coverage || { state: "partial", note: "" };
+  const covPill = document.getElementById("coveragePill");
+  covPill.textContent = cov.state === "complete"
+    ? "Coverage: Complete"
+    : "Coverage: Partial" + (cov.note ? " • " + cov.note : "");
+  covPill.className = cov.state === "complete"
+    ? "text-[0.8125rem] font-semibold px-2.5 py-0.5 rounded-full bg-[#f0fdfa] text-[#0f766e] border border-[#99f6e4]"
+    : "text-[0.8125rem] font-semibold px-2.5 py-0.5 rounded-full bg-[#fffbeb] text-[#b45309] border border-[#fde68a]";
+
+  document.getElementById("driftPill").textContent = `${DRIFT_ITEMS.length} Code Drift Alert${DRIFT_ITEMS.length === 1 ? "" : "s"}`;
+  document.getElementById("driftTabCount").textContent = String(DRIFT_ITEMS.length);
+  document.getElementById("polyTabCount").textContent = String(POLYSEMY_COLLISIONS.length);
+  if (LIVE_API) document.getElementById("refreshBtn").classList.remove("hidden");
+
+  const sel = document.getElementById("ctxFilterSelect");
+  sel.innerHTML = `<option value="all">All Bounded Contexts (${ZONES.length})</option>` +
+    ZONES.map(z => `<option value="${escapeHtml(z.id)}">${escapeHtml(z.num)}: ${escapeHtml(z.displayName || z.name)}</option>`).join("");
+  sel.value = filterCtx;
+
+  const ovBox = document.getElementById("l2OverlayControls");
+  const flowBtns = Object.entries(FLOW_PLAYS).map(([k, v]) => `
+    <button data-action="set-overlay" data-overlay="${escapeHtml(k)}" id="ov-${escapeHtml(k)}" class="mode-chip ${overlayMode === k ? "active" : ""} px-3 py-1.5 rounded-xl text-xs font-semibold border border-[#e7e2d9] bg-[#faf8f5] text-[#3e4c59]">
+      Step: ${escapeHtml(v.badge)}
+    </button>
+  `).join("");
+  ovBox.innerHTML = `
+    <span class="text-[0.75rem] font-bold uppercase tracking-wider text-[#0f766e] mr-1">Overlay:</span>
+    <button data-action="set-overlay" data-overlay="explore" id="ov-explore" class="mode-chip ${overlayMode === "explore" ? "active" : ""} px-3 py-1.5 rounded-xl text-xs font-semibold border border-[#e7e2d9]">Explore Selected</button>
+    <button data-action="set-overlay" data-overlay="blast" id="ov-blast" class="mode-chip ${overlayMode === "blast" ? "active" : ""} px-3 py-1.5 rounded-xl text-xs font-semibold border border-[#fecdd3] bg-[#fff1f2] text-[#be123c]">Simulate Blast Radius</button>
+    ${flowBtns}
+  `;
+
+  const xBox = document.getElementById("l3EntityControls");
+  const chipIds = Object.keys(CHIP_XRAYS);
+  xBox.innerHTML = `<span class="text-[0.75rem] font-bold uppercase tracking-wider text-[#0f766e] mr-1">X-Ray Entity:</span>` +
+    chipIds.map(cid => `
+      <button data-action="open-chip" data-id="${escapeHtml(cid)}" id="xbtn-${escapeHtml(cid)}" class="mode-chip ${activeChipId === cid ? "active" : ""} px-3 py-1.5 rounded-xl text-xs font-semibold border border-[#e7e2d9]">
+        ${escapeHtml(NODES[cid] ? NODES[cid].label : cid)}
+      </button>
+    `).join("");
+}
+
+function switchTab(tab) {
+  activeTab = tab;
+  document.querySelectorAll(".tab-panel").forEach(el => el.classList.add("hidden"));
+  document.getElementById("panel-" + tab).classList.remove("hidden");
+  document.querySelectorAll(".nav-tab").forEach(btn => {
+    btn.classList.remove("active");
+    btn.classList.add("bg-white", "text-[#3e4c59]");
+  });
+  const activeBtn = document.getElementById("tab-btn-" + tab);
+  activeBtn.classList.add("active");
+  activeBtn.classList.remove("bg-white", "text-[#3e4c59]");
+  renderAll();
+}
+
+function setZoom(lvl) {
+  zoomLevel = lvl;
+  [1, 2, 3].forEach(i => {
+    const b = document.getElementById("zbtn-" + i);
+    b.classList.toggle("active", i === lvl);
+    if (i !== lvl) b.classList.add("bg-[#faf8f5]", "text-[#3e4c59]");
+    else b.classList.remove("bg-[#faf8f5]", "text-[#3e4c59]");
+  });
+  document.getElementById("l2OverlayControls").classList.toggle("hidden", lvl !== 2);
+  document.getElementById("l3EntityControls").classList.toggle("hidden", lvl !== 3);
+  document.getElementById("flowStepperCard").classList.toggle("hidden", !(lvl === 2 && overlayMode.startsWith("flow_")));
+  const titles = {
+    1: ["Level 1 — Macro Bounded-Context Trunk Conduits", "Click any zone block to zoom into Level 2."],
+    2: ["Level 2 — Pinned Bounded-Context Metro Schematic", "Click any station or hotspot to inspect its rules & code bindings. Double-click an entity for L3 X-Ray."],
+    3: ["Level 3 — Inside-the-Entity IC-Chip State & Port X-Ray", "Shows inbound Action Contracts, internal state transitions, ADR locks, and outbound events/drift."]
+  };
+  document.getElementById("canvasHeading").textContent = titles[lvl][0];
+  document.getElementById("canvasSubheading").textContent = titles[lvl][1];
+  renderAll();
+}
+
+function setOverlay(mode) {
+  overlayMode = mode;
+  flowStepIdx = 0;
+  brushedZones = null;
+  document.querySelectorAll("#l2OverlayControls .mode-chip").forEach(b => {
+    b.classList.toggle("active", b.id === "ov-" + mode);
+  });
+  const isFlow = mode.startsWith("flow_") && FLOW_PLAYS[mode] && FLOW_PLAYS[mode].steps.length > 0;
+  document.getElementById("flowStepperCard").classList.toggle("hidden", !(zoomLevel === 2 && isFlow));
+  if (isFlow) selectedId = FLOW_PLAYS[mode].steps[0].node;
+  renderAll();
+}
+
+function stepWalk(delta) {
+  const play = FLOW_PLAYS[overlayMode];
+  if (!play || !play.steps.length) return;
+  flowStepIdx = (flowStepIdx + delta + play.steps.length) % play.steps.length;
+  selectedId = play.steps[flowStepIdx].node;
+  renderAll();
+}
+
+function selectNode(id) {
+  if (!NODES[id]) return;
+  selectedId = id;
+  if (trail[trail.length - 1] !== id) {
+    trail.push(id);
+    if (trail.length > 5) trail.shift();
+  }
+  if (CHIP_XRAYS[id]) activeChipId = id;
+  renderAll();
+}
+
+function openChipXray(chipId) {
+  if (!CHIP_XRAYS[chipId]) return;
+  activeChipId = chipId;
+  selectedId = chipId;
+  setZoom(3);
+}
+
+function openSelectedChip() {
+  switchTab("schematic");
+  const target = CHIP_XRAYS[selectedId] ? selectedId : Object.keys(CHIP_XRAYS)[0];
+  if (target) openChipXray(target);
+}
+
+function onFilterContext(ctx) {
+  filterCtx = ctx;
+  if (ctx !== "all") {
+    const match = Object.values(NODES).find(n => n.zone === ctx);
+    if (match) selectedId = match.id;
+  }
+  renderAll();
+}
+
+function onSearch(q) {
+  const dd = document.getElementById("searchDropdown");
+  const term = q.trim().toLowerCase();
+  if (!term) { dd.classList.add("hidden"); return; }
+  const hits = Object.values(NODES).filter(n =>
+    n.label.toLowerCase().includes(term) ||
+    n.summary.toLowerCase().includes(term) ||
+    (n.aliases || []).some(a => a.toLowerCase().includes(term))
+  );
+  dd.innerHTML = hits.length ? hits.map(n => `
+    <button data-action="pick-search" data-id="${escapeHtml(n.id)}" class="w-full text-left px-3 py-2.5 hover:bg-[#faf8f5] block">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-bold text-[#1f2933]">${escapeHtml(n.label)}</span>
+        <span class="text-[0.75rem] px-1.5 py-0.5 rounded bg-[#f1ede6] text-[#3e4c59]">${escapeHtml(n.kind)}</span>
+      </div>
+      <div class="text-[0.75rem] text-[#52606d] truncate">Aliases: ${escapeHtml((n.aliases || []).join(", ") || "none")}</div>
+    </button>
+  `).join("") : `<div class="p-3 text-xs text-[#52606d]">No matching concepts.</div>`;
+  dd.classList.remove("hidden");
+}
+
+function pickSearch(id) {
+  document.getElementById("searchDropdown").classList.add("hidden");
+  document.getElementById("searchInput").value = "";
+  selectNode(id);
+}
+
+function kindBadge(kind) {
+  if (kind === "DomainEntity") return "bg-[#f0fdfa] text-[#0f766e] border-[#99f6e4]";
+  if (kind === "Service") return "bg-[#eff6ff] text-[#1d4ed8] border-[#bfdbfe]";
+  if (kind === "DomainEvent") return "bg-[#fffbeb] text-[#b45309] border-[#fde68a]";
+  return "bg-[#eef2ff] text-[#4338ca] border-[#c7d2fe]";
+}
+
+function computeBlast(originId) {
+  const hop1 = new Set(), hop2 = new Set(), tracks1 = new Set(), tracks2 = new Set();
+  TRACKS.forEach(t => {
+    if (t.from === originId) { hop1.add(t.to); tracks1.add(t.id); }
+    if (t.to === originId && NODES[t.from] && NODES[t.from].kind !== "ADR") { hop1.add(t.from); tracks1.add(t.id); }
+  });
+  hop1.forEach(h1 => {
+    TRACKS.forEach(t => {
+      if (t.from === h1 && t.to !== originId && !hop1.has(t.to)) { hop2.add(t.to); tracks2.add(t.id); }
+    });
+  });
+  return { hop1, hop2, tracks1, tracks2 };
+}
+
+function renderAll() {
+  const isEmpty = Object.keys(NODES).length === 0;
+  document.getElementById("panel-empty").classList.toggle("hidden", !isEmpty || activeTab !== "schematic");
+  document.getElementById("panel-schematic").classList.toggle("hidden", isEmpty || activeTab !== "schematic");
+
+  renderBreadcrumbsAndBanner(isEmpty);
+  if (isEmpty && activeTab === "schematic") return;
+  if (activeTab === "schematic") {
+    renderFlowStepperBar();
+    renderSchematicSvg();
+    renderRightInspector();
+  } else if (activeTab === "neighborhood") {
+    renderNeighborhoodTab();
+  } else if (activeTab === "drift") {
+    renderDriftTab();
+  } else if (activeTab === "vocabulary") {
+    renderVocabularyTab();
+  }
+}
+
+function renderBreadcrumbsAndBanner(isEmpty) {
+  const bc = document.getElementById("breadcrumbBar");
+  const banner = document.getElementById("takeawayBanner");
+  if (isEmpty || !NODES[selectedId]) {
+    bc.innerHTML = "";
+    banner.innerHTML = `<p class="text-sm text-[#1f2933]"><strong>Empty Workspace</strong>: Run <code class="font-mono text-xs bg-white px-1.5 py-0.5 rounded border border-[#99f6e4]">ont scan &lt;repos&gt; &amp;&amp; ont bootstrap-tbox</code> to populate your Current-State Atlas.</p>`;
+    return;
+  }
+  const n = NODES[selectedId];
+  bc.innerHTML = `<span class="font-semibold">Trail:</span>` + trail.map((id, i) => {
+    const isCur = i === trail.length - 1;
+    return `<button data-action="select-node" data-id="${escapeHtml(id)}" class="${isCur ? "font-bold text-[#0f766e]" : "hover:underline"}">${escapeHtml(NODES[id] ? NODES[id].short : id)}</button>${!isCur ? "<span>&rarr;</span>" : ""}`;
+  }).join(" ");
+
+  const hasDrift = n.drift || TRACKS.some(t => t.drift && (t.from === n.id || t.to === n.id));
+  banner.innerHTML = `
+    <div class="space-y-0.5">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-[0.75rem] font-bold uppercase tracking-wider text-[#0f766e]">Selected Concept</span>
+        <span class="text-[0.75rem] px-2 py-0.5 rounded bg-white border border-[#99f6e4] text-[#0f766e] font-semibold">${escapeHtml(n.zoneLabel)} &bull; ${escapeHtml(n.owner)}</span>
+        ${hasDrift ? `<span data-action="switch-tab" data-tab="drift" class="cursor-pointer text-[0.75rem] px-2 py-0.5 rounded bg-[#fff1f2] border border-[#fecdd3] text-[#be123c] font-bold">&#x26A0; Drift Detected — Inspect</span>` : ""}
+      </div>
+      <p class="text-sm text-[#1f2933]"><strong>${escapeHtml(n.label)}</strong>: ${escapeHtml(n.summary)}</p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2 shrink-0">
+      ${CHIP_XRAYS[n.id] ? `<button data-action="open-chip" data-id="${escapeHtml(n.id)}" class="text-xs px-3 py-1.5 rounded-xl bg-white border border-[#0f766e] text-[#0f766e] font-bold hover:bg-[#f0fdfa]">L3 Chip X-Ray</button>` : ""}
+      <button data-action="toggle-blast" class="text-xs px-3.5 py-1.5 rounded-xl ${overlayMode === "blast" ? "bg-[#be123c] text-white" : "bg-[#1f2933] text-white hover:bg-[#323f4b]"} font-semibold transition-colors">
+        ${overlayMode === "blast" ? "Exit Blast Radius" : "Simulate Blast Radius"}
+      </button>
+    </div>
+  `;
+}
+
+function renderFlowStepperBar() {
+  const play = FLOW_PLAYS[overlayMode];
+  if (!play || !play.steps.length || zoomLevel !== 2) return;
+  const st = play.steps[flowStepIdx] || play.steps[0];
+  const badge = document.getElementById("stepperBadge");
+  badge.textContent = play.badge;
+  document.getElementById("stepperTitle").textContent = st.title;
+  document.getElementById("stepperDesc").textContent = st.desc;
+  document.getElementById("stepperCount").textContent = `${flowStepIdx + 1} / ${play.steps.length}`;
+}
+
+function renderSchematicSvg() {
+  const svg = document.getElementById("schematicSvg");
+  svg.setAttribute("viewBox", `0 0 ${VIEWBOX.width} ${VIEWBOX.height}`);
+  if (zoomLevel === 1) renderL1Svg(svg);
+  else if (zoomLevel === 2) renderL2Svg(svg);
+  else renderL3Svg(svg);
+}
+
+function renderL1Svg(svg) {
+  const cards = ZONES.map((z, idx) => {
+    const zNodes = Object.values(NODES).filter(n => n.zone === z.id);
+    const hasDrift = zNodes.some(n => n.drift) || TRACKS.some(t => t.drift && (t.fromZ === z.id || t.toZ === z.id));
+    return {
+      z: z.id, x: 48 + idx * 290, y: 150, w: 226, h: 270,
+      title: z.displayName || z.name, team: z.owner,
+      stats: `${zNodes.filter(n => n.kind === "DomainEntity").length} Entities • ${zNodes.filter(n => n.kind === "Service").length} Services`,
+      pill: hasDrift ? "Code Drift Detected" : "Clean Boundary", alert: hasDrift, c: z.accent
+    };
+  });
+  const cardByZ = Object.fromEntries(cards.map(c => [c.z, c]));
+  const trunks = [];
+  const seenPairs = new Set();
+  TRACKS.forEach(t => {
+    if (t.fromZ === t.toZ) return;
+    const key = `${t.fromZ}->${t.toZ}:${t.drift ? 1 : 0}`;
+    if (seenPairs.has(key) || !cardByZ[t.fromZ] || !cardByZ[t.toZ]) return;
+    seenPairs.add(key);
+    const c1 = cardByZ[t.fromZ], c2 = cardByZ[t.toZ];
+    const y = t.drift ? 225 : 295;
+    const topRailY = t.drift ? 85 : 112;
+    const d = c1.x <= c2.x
+      ? `M ${c1.x + c1.w} ${y} L ${c2.x} ${y}`
+      : `M ${c1.x + c1.w / 2} ${c1.y} L ${c1.x + c1.w / 2} ${topRailY} L ${c2.x + c2.w / 2} ${topRailY} L ${c2.x + c2.w / 2} ${c2.y}`;
+    trunks.push(`<path d="${d}" stroke="${t.drift ? "#e11d48" : t.color}" stroke-width="${t.drift ? 5 : 7}" class="${t.drift ? "track-animated" : ""}" fill="none"/>`);
+  });
+  svg.innerHTML = trunks.join("") + cards.map(c => `
+    <g class="cursor-pointer" data-action="filter-zone" data-zone="${escapeHtml(c.z)}">
+      <rect x="${c.x}" y="${c.y}" width="${c.w}" height="${c.h}" rx="18" fill="#ffffff" stroke="${c.alert ? "#e11d48" : c.c}" stroke-width="2.8"/>
+      <rect x="${c.x}" y="${c.y}" width="${c.w}" height="42" rx="16" fill="${c.c}" fill-opacity="0.12"/>
+      <text x="${c.x + 16}" y="${c.y + 26}" fill="${c.c}" font-size="13" font-weight="900">${escapeHtml(c.title)}</text>
+      <text x="${c.x + 16}" y="${c.y + 68}" fill="#52606d" font-size="11.5" font-weight="700">${escapeHtml(c.team)}</text>
+      <text x="${c.x + 16}" y="${c.y + 98}" fill="#1f2933" font-size="12" font-weight="700">${escapeHtml(c.stats)}</text>
+      <rect x="${c.x + 16}" y="${c.y + 135}" width="${c.w - 32}" height="30" rx="8" fill="${c.alert ? "#fff1f2" : "#f0fdfa"}" stroke="${c.alert ? "#fda4af" : "#99f6e4"}"/>
+      <text x="${c.x + c.w / 2}" y="${c.y + 154}" text-anchor="middle" fill="${c.alert ? "#be123c" : "#0f766e"}" font-size="11" font-weight="800">${escapeHtml(c.pill)}</text>
+      <text x="${c.x + c.w / 2}" y="${c.y + 235}" text-anchor="middle" fill="#0f766e" font-size="11" font-weight="800">Click to zoom into L2 &rarr;</text>
+    </g>
+  `).join("");
+}
+
+function renderL2Svg(svg) {
+  const blast = overlayMode === "blast" ? computeBlast(selectedId) : null;
+  const play = overlayMode.startsWith("flow_") ? FLOW_PLAYS[overlayMode] : null;
+  const step = (play && play.steps.length) ? play.steps[flowStepIdx] : null;
+  const playTracks = step ? new Set(step.tracks) : null;
+
+  const zonesHtml = ZONES.map(z => `
+    <g style="opacity:${filterCtx !== "all" && filterCtx !== z.id ? 0.3 : 1}">
+      <rect x="${z.x}" y="${z.y}" width="${z.w}" height="${z.h}" rx="18" fill="${z.fill}" stroke="${z.accent}" stroke-opacity="0.35" stroke-width="1.6" stroke-dasharray="7 5"/>
+      <text x="${z.x + 14}" y="${z.y + 24}" fill="${z.accent}" font-size="10.5" font-weight="900" letter-spacing="1.2">${escapeHtml(z.num)} &bull; ${escapeHtml(z.name)}</text>
+      <text x="${z.x + 14}" y="${z.y + 40}" fill="#64748b" font-size="10.5" font-weight="600">${escapeHtml(z.owner)}</text>
+    </g>
+  `).join("");
+
+  const tracksHtml = TRACKS.map(t => {
+    let op = 0.88, w = t.w, cls = t.drift ? "track-animated" : "", color = t.color;
+    if (blast) {
+      if (blast.tracks1.has(t.id)) { op = 1; w = t.w + 1.8; color = "#e11d48"; cls = "track-animated"; }
+      else if (blast.tracks2.has(t.id)) { op = 0.95; w = t.w + 1; color = "#d97706"; cls = "track-animated"; }
+      else { op = 0.14; cls = ""; }
+    } else if (playTracks) {
+      if (playTracks.has(t.id)) { op = 1; w = t.w + 2; cls = "track-animated"; }
+      else { op = 0.14; cls = ""; }
+    } else if (brushedZones) {
+      const hit = t.fromZ === brushedZones.from && t.toZ === brushedZones.to;
+      op = hit ? 1 : 0.13;
+      if (hit) { w = t.w + 2; cls = "track-animated"; }
+    } else if (overlayMode === "explore") {
+      const connected = t.from === selectedId || t.to === selectedId;
+      op = connected || t.drift ? 1 : 0.36;
+      if (connected) w = t.w + 1.2;
+    }
+    const dashAttr = (!cls && t.dash) ? `stroke-dasharray="${escapeHtml(t.dash)}"` : "";
+    const lw = Math.max(48, String(t.verb).length * 6.2 + 14);
+    const hs = t.hotspot ? `
+      <g class="hotspot-pulse cursor-pointer" data-action="select-node" data-id="${escapeHtml(t.hotspot.focusNode || t.from)}">
+        <rect x="${t.hotspot.x - 11}" y="${t.hotspot.y - 11}" width="22" height="22" rx="4" transform="rotate(45 ${t.hotspot.x} ${t.hotspot.y})" fill="#ec4899" stroke="#fff" stroke-width="2"/>
+        <text x="${t.hotspot.x}" y="${t.hotspot.y + 4}" text-anchor="middle" fill="#fff" font-size="11" font-weight="900">!</text>
+      </g>` : "";
+    return `
+      <g style="opacity:${op}">
+        <path d="${escapeHtml(t.d)}" fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${dashAttr} class="${cls}"/>
+        <rect x="${t.lx - lw / 2}" y="${t.ly - 9.5}" width="${lw}" height="19" rx="5.5" fill="${t.drift ? "#fff1f2" : "#ffffff"}" stroke="${color}" stroke-width="1.2"/>
+        <text x="${t.lx}" y="${t.ly + 3.5}" text-anchor="middle" fill="${t.drift ? "#be123c" : "#1f2933"}" font-size="9.6" font-weight="800" font-family="ui-monospace, monospace">${escapeHtml(t.verb)}</text>
+        ${hs}
+      </g>`;
+  }).join("");
+
+  const stationsHtml = Object.values(NODES).map(n => {
+    const isSel = n.id === selectedId;
+    let op = (filterCtx !== "all" && filterCtx !== n.zone) ? 0.3 : 1;
+    let stroke = isSel ? "#0f766e" : "#cbd5e1", fill = "#ffffff", sw = isSel ? 3.8 : 2.2;
+    if (blast) {
+      if (isSel) { stroke = "#be123c"; fill = "#fff1f2"; sw = 4; }
+      else if (blast.hop1.has(n.id)) { stroke = "#e11d48"; fill = "#fff1f2"; sw = 3.2; }
+      else if (blast.hop2.has(n.id)) { stroke = "#d97706"; fill = "#fffbeb"; sw = 3; }
+      else { op = 0.22; }
+    } else if (step) {
+      op = (step.node === n.id || (playTracks && TRACKS.some(t => playTracks.has(t.id) && (t.from === n.id || t.to === n.id)))) ? 1 : 0.25;
+    }
+    const dbl = CHIP_XRAYS[n.id] ? `data-dbl-action="open-chip"` : "";
+    if (n.kind === "DomainEntity") {
+      const eStroke = blast ? stroke : (isSel ? "#0f766e" : "#14b8a6");
+      return `<g class="cursor-pointer" style="opacity:${op}" transform="translate(${n.x}, ${n.y})" data-action="select-node" data-id="${escapeHtml(n.id)}" ${dbl}>
+        <rect x="-76" y="-33" width="152" height="66" rx="20" fill="${fill}" stroke="${eStroke}" stroke-width="${sw}"/>
+        <circle cx="-54" cy="-2" r="10" fill="#0f766e"/><circle cx="-54" cy="-2" r="4.5" fill="#fff"/>
+        <text x="-36" y="-6" fill="#1f2933" font-size="12.5" font-weight="900">${escapeHtml(n.short)}</text>
+        <text x="-36" y="10" fill="#52606d" font-size="9.8" font-weight="600">${escapeHtml(n.sub)}</text>
+        ${CHIP_XRAYS[n.id] ? `<text x="-36" y="24" fill="#0f766e" font-size="9" font-weight="800">2x-click L3 X-Ray</text>` : ""}
+      </g>`;
+    }
+    if (n.kind === "Service") {
+      const sStroke = n.drift ? "#e11d48" : (isSel ? "#2dd4bf" : "#334155");
+      return `<g class="cursor-pointer" style="opacity:${op}" transform="translate(${n.x}, ${n.y})" data-action="select-node" data-id="${escapeHtml(n.id)}">
+        <rect x="-68" y="-25" width="136" height="50" rx="10" fill="#1f2933" stroke="${sStroke}" stroke-width="${isSel ? 3.8 : 2.2}"/>
+        <text x="0" y="-4" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="800" font-family="ui-monospace, monospace">${escapeHtml(n.short)}</text>
+        <text x="0" y="12" text-anchor="middle" fill="${n.drift ? "#fda4af" : "#94a3b8"}" font-size="9.6" font-weight="600">${escapeHtml(n.sub)}</text>
+      </g>`;
+    }
+    if (n.kind === "DomainEvent") {
+      return `<g class="cursor-pointer" style="opacity:${op}" transform="translate(${n.x}, ${n.y})" data-action="select-node" data-id="${escapeHtml(n.id)}">
+        <rect x="-76" y="-23" width="152" height="46" rx="23" fill="#fffbeb" stroke="${isSel ? "#b45309" : "#d97706"}" stroke-width="${sw}"/>
+        <text x="0" y="-3" text-anchor="middle" fill="#92400e" font-size="11.2" font-weight="800">${escapeHtml(n.short)}</text>
+        <text x="0" y="12" text-anchor="middle" fill="#b45309" font-size="9.4" font-weight="600">${escapeHtml(n.sub)}</text>
+      </g>`;
+    }
+    return `<g class="cursor-pointer" style="opacity:${op}" transform="translate(${n.x}, ${n.y})" data-action="select-node" data-id="${escapeHtml(n.id)}">
+      <rect x="-70" y="-23" width="140" height="46" rx="10" fill="#eef2ff" stroke="#4f46e5" stroke-width="${sw}"/>
+      <text x="0" y="-3" text-anchor="middle" fill="#312e81" font-size="11.5" font-weight="800">${escapeHtml(n.short)}</text>
+      <text x="0" y="12" text-anchor="middle" fill="#4338ca" font-size="9.4" font-weight="600">${escapeHtml(n.sub)}</text>
+    </g>`;
+  }).join("");
+
+  const puckHtml = step && step.puck ? `<g transform="translate(${step.puck.x}, ${step.puck.y})"><circle r="20" fill="#0f766e" fill-opacity="0.24" class="hotspot-pulse"/><circle r="8.5" fill="#0f766e" stroke="#fff" stroke-width="2.5"/></g>` : "";
+  svg.innerHTML = zonesHtml + tracksHtml + stationsHtml + puckHtml;
+}
+
+function renderL3Svg(svg) {
+  svg.setAttribute("viewBox", "0 0 1160 610");
+  const chip = CHIP_XRAYS[activeChipId];
+  if (!chip) { svg.innerHTML = `<text x="580" y="300" text-anchor="middle" fill="#52606d" font-size="14">No entity chip data available.</text>`; return; }
+  const n = NODES[chip.nodeId] || { label: chip.nodeId };
+  const stById = id => chip.states.find(s => s.id === id);
+
+  svg.innerHTML = `
+    <defs><marker id="l3-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0f766e"/></marker></defs>
+    <g class="cursor-pointer" data-action="set-zoom" data-zoom="2"><rect x="30" y="24" width="175" height="34" rx="9" fill="#1f2933"/><text x="117" y="45" text-anchor="middle" fill="#fff" font-size="11.5" font-weight="800">&larr; Back to L2 Metro</text></g>
+    <text x="580" y="42" text-anchor="middle" fill="#0f766e" font-size="11.5" font-weight="900" letter-spacing="1.4">${escapeHtml(chip.zone)} &bull; ENTITY CHIP X-RAY</text>
+    <text x="580" y="68" text-anchor="middle" fill="#1f2933" font-size="20" font-weight="900">${escapeHtml(n.label)} <tspan fill="#64748b" font-size="13" font-weight="600">(${escapeHtml(chip.table)})</tspan></text>
+    <rect x="315" y="145" width="500" height="330" rx="26" fill="#ffffff" stroke="#1f2933" stroke-width="3"/>
+    <rect x="333" y="163" width="464" height="294" rx="18" fill="#faf8f5" stroke="#e7e2d9" stroke-width="1.5"/>
+    <text x="354" y="190" fill="#52606d" font-size="10.5" font-weight="900" letter-spacing="1.2">BOUND LIFECYCLE STATE MACHINE</text>
+    ${chip.locks.map((lk, i) => {
+      const lx = 345 + i * 238;
+      return `<line x1="${lx + 105}" y1="116" x2="${lx + 105}" y2="145" stroke="#4f46e5" stroke-width="3"/>
+        <rect x="${lx}" y="86" width="222" height="30" rx="8" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.5"/>
+        <text x="${lx + 111}" y="105" text-anchor="middle" fill="#312e81" font-size="9.5" font-weight="800">&#x1F512; ${escapeHtml(lk.slice(0, 34))}</text>`;
+    }).join("")}
+    <text x="155" y="172" text-anchor="middle" fill="#0f766e" font-size="11" font-weight="900">INBOUND ACTION PORTS</text>
+    ${chip.inPorts.map((p, idx) => {
+      const py = 220 + idx * 72;
+      return `<rect x="30" y="${py - 24}" width="240" height="50" rx="11" fill="#ffffff" stroke="#0f766e" stroke-width="2"/>
+        <text x="44" y="${py - 3}" fill="#1f2933" font-size="11.5" font-weight="800" font-family="ui-monospace, monospace">&#x26A1; ${escapeHtml(p.name)}</text>
+        <text x="44" y="${py + 13}" fill="#52606d" font-size="9.5" font-weight="600">${escapeHtml(p.guard)}</text>
+        <line x1="270" y1="${py}" x2="315" y2="${py}" stroke="#0f766e" stroke-width="3.5"/><circle cx="315" cy="${py}" r="5.5" fill="#0f766e"/>`;
+    }).join("")}
+    ${chip.transitions.map(tr => {
+      const s1 = stById(tr.f), s2 = stById(tr.t);
+      if (!s1 || !s2) return "";
+      const mx = (s1.x + s2.x) / 2, my = (s1.y + s2.y) / 2;
+      return `<line x1="${s1.x}" y1="${s1.y}" x2="${s2.x}" y2="${s2.y}" stroke="#0f766e" stroke-width="2.5" marker-end="url(#l3-arr)"/>
+        <rect x="${mx - 34}" y="${my - 18}" width="68" height="17" rx="5" fill="#fff" stroke="#0f766e"/>
+        <text x="${mx}" y="${my - 6}" text-anchor="middle" fill="#0f766e" font-size="9" font-weight="800" font-family="ui-monospace, monospace">${escapeHtml(tr.label)}</text>`;
+    }).join("")}
+    ${chip.states.map(st => `<g transform="translate(${st.x}, ${st.y})"><rect x="-46" y="-22" width="92" height="44" rx="22" fill="#fff" stroke="${st.c}" stroke-width="2.8"/><text x="0" y="5" text-anchor="middle" fill="#1f2933" font-size="11.5" font-weight="900" font-family="ui-monospace, monospace">${escapeHtml(st.id)}</text></g>`).join("")}
+    <rect x="352" y="414" width="426" height="30" rx="9" fill="#fff1f2" stroke="#fda4af"/>
+    <text x="565" y="433" text-anchor="middle" fill="#be123c" font-size="10.2" font-weight="800">&#x2717; ${escapeHtml(String(chip.ban).slice(0, 62))}</text>
+    <text x="990" y="172" text-anchor="middle" fill="#b45309" font-size="11" font-weight="900">OUTBOUND EMITS &amp; TAPS</text>
+    ${chip.outPorts.map((op, idx) => {
+      const py = 230 + idx * 72;
+      const col = op.ok ? "#d97706" : "#e11d48";
+      return `<circle cx="815" cy="${py}" r="5.5" fill="${col}"/><line x1="815" y1="${py}" x2="860" y2="${py}" stroke="${col}" stroke-width="3.5" class="${op.ok ? "" : "track-animated"}"/>
+        <rect x="860" y="${py - 25}" width="268" height="52" rx="11" fill="${op.ok ? "#fff" : "#fff1f2"}" stroke="${col}" stroke-width="2"/>
+        <text x="874" y="${py - 4}" fill="${op.ok ? "#1f2933" : "#be123c"}" font-size="11" font-weight="800" font-family="ui-monospace, monospace">${escapeHtml(op.name)}</text>
+        <text x="874" y="${py + 13}" fill="#52606d" font-size="9.5" font-weight="600">${escapeHtml(op.desc)}</text>`;
+    }).join("")}
+  `;
+}
+
+function renderRightInspector() {
+  const box = document.getElementById("rightInspectorCard");
+  const n = NODES[selectedId];
+  if (!n) { box.innerHTML = ""; return; }
+
+  if (overlayMode === "blast" && zoomLevel === 2) {
+    const { hop1, hop2 } = computeBlast(selectedId);
+    const h1 = [...hop1].map(id => NODES[id]).filter(Boolean);
+    const h2 = [...hop2].map(id => NODES[id]).filter(Boolean);
+    const teams = [...new Set([n.owner, ...h1.map(x => x.owner), ...h2.map(x => x.owner)])];
+    box.innerHTML = `
+      <div class="flex items-center justify-between border-b border-[#f0ebe1] pb-3">
+        <span class="text-[0.75rem] font-bold uppercase px-2 py-0.5 rounded bg-[#fff1f2] text-[#be123c] border border-[#fecdd3]">Blast-Radius Manifest</span>
+        <button data-action="set-overlay" data-overlay="explore" class="text-xs text-[#52606d] hover:text-[#1f2933] font-semibold">Back to Details</button>
+      </div>
+      <div><h3 class="text-lg font-bold text-[#1f2933]">Mutating ${escapeHtml(n.label)}</h3><p class="text-xs text-[#52606d] mt-0.5">${h1.length} direct 1-hop &bull; ${h2.length} transitive 2-hop impacts</p></div>
+      <div class="space-y-1.5"><div class="text-[0.75rem] font-bold uppercase text-[#be123c]">1-Hop Direct Breakage (${h1.length})</div>
+        ${h1.map(x => `<button data-action="select-node" data-id="${escapeHtml(x.id)}" class="w-full text-left p-2.5 rounded-xl bg-[#fff1f2] border border-[#fecdd3] text-xs flex items-center justify-between"><span class="font-bold text-[#1f2933]">${escapeHtml(x.label)}</span><span class="text-[0.75rem] text-[#9f1239]">${escapeHtml(x.owner)}</span></button>`).join("")}
+      </div>
+      ${h2.length ? `<div class="space-y-1.5"><div class="text-[0.75rem] font-bold uppercase text-[#b45309]">2-Hop Transitive (${h2.length})</div>
+        ${h2.map(x => `<button data-action="select-node" data-id="${escapeHtml(x.id)}" class="w-full text-left p-2.5 rounded-xl bg-[#fffbeb] border border-[#fde68a] text-xs flex items-center justify-between"><span class="font-semibold text-[#1f2933]">${escapeHtml(x.label)}</span><span class="text-[0.75rem] text-[#92400e]">${escapeHtml(x.owner)}</span></button>`).join("")}
+      </div>` : ""}
+      <div class="p-3 rounded-xl bg-[#faf8f5] border border-[#e7e2d9] text-xs space-y-1.5">
+        <div class="font-bold text-[#1f2933]">Teams Required on Review:</div>
+        <div class="flex flex-wrap gap-1.5">${teams.map(t => `<span class="px-2 py-0.5 rounded bg-white border border-[#d6d0c4] font-mono text-[0.75rem]">${escapeHtml(t)}</span>`).join("")}</div>
+      </div>`;
+    return;
+  }
+
+  const incoming = TRACKS.filter(t => t.to === n.id);
+  const outgoing = TRACKS.filter(t => t.from === n.id);
+  box.innerHTML = `
+    <div class="flex items-start justify-between gap-2 border-b border-[#f0ebe1] pb-3">
+      <div>
+        <div class="flex items-center gap-2"><span class="text-[0.75rem] font-bold px-2 py-0.5 rounded border ${kindBadge(n.kind)}">${escapeHtml(n.kind)}</span><span class="text-xs text-[#52606d]">${escapeHtml(n.owner)}</span></div>
+        <h3 class="text-lg font-bold text-[#1f2933] mt-1">${escapeHtml(n.label)}</h3>
+      </div>
+      ${CHIP_XRAYS[n.id] && zoomLevel !== 3 ? `<button data-action="open-chip" data-id="${escapeHtml(n.id)}" class="text-[0.75rem] px-2.5 py-1 rounded-lg bg-[#f0fdfa] border border-[#99f6e4] text-[#0f766e] font-bold">L3 X-Ray</button>` : ""}
+    </div>
+    <div class="space-y-2 text-xs">
+      <div class="p-2.5 rounded-xl bg-[#faf8f5] border border-[#e7e2d9]">
+        <div class="text-[0.75rem] font-bold uppercase text-[#52606d]">Context-Scoped Aliases</div>
+        <div class="mt-1 flex flex-wrap gap-1">${(n.aliases && n.aliases.length ? n.aliases : ["none"]).map(a => `<span class="px-2 py-0.5 rounded bg-white border border-[#d6d0c4] font-mono text-[0.75rem]">${escapeHtml(a)}</span>`).join("")}</div>
+      </div>
+      <div class="p-2.5 rounded-xl bg-[#fffbeb] border border-[#fde68a]">
+        <div class="text-[0.75rem] font-bold uppercase text-[#b45309]">Boundary Disambiguation</div>
+        <p class="text-[0.8125rem] text-[#3e4c59] mt-0.5 leading-snug">${escapeHtml(n.disambiguation)}</p>
+      </div>
+    </div>
+    <div class="space-y-1.5">
+      <div class="text-[0.75rem] font-bold uppercase tracking-wider text-[#52606d]">Connected Tracks (${incoming.length + outgoing.length})</div>
+      <div class="space-y-1.5 max-h-44 overflow-y-auto pr-0.5">
+        ${incoming.map(t => `<button data-action="select-node" data-id="${escapeHtml(t.from)}" class="w-full text-left p-2 rounded-xl border ${t.drift ? "bg-[#fff1f2] border-[#fda4af]" : "bg-[#faf8f5] border-[#e7e2d9]"} text-xs flex items-center justify-between gap-1"><span class="font-bold text-[#1f2933] truncate">${escapeHtml(NODES[t.from] ? NODES[t.from].short : t.from)}</span><span class="text-[0.75rem] font-mono ${t.drift ? "text-[#be123c]" : "text-[#0f766e]"} font-semibold shrink-0">${escapeHtml(t.verb)} &rarr;</span></button>`).join("")}
+        ${outgoing.map(t => `<button data-action="select-node" data-id="${escapeHtml(t.to)}" class="w-full text-left p-2 rounded-xl border ${t.drift ? "bg-[#fff1f2] border-[#fda4af]" : "bg-[#faf8f5] border-[#e7e2d9]"} text-xs flex items-center justify-between gap-1"><span class="text-[0.75rem] font-mono ${t.drift ? "text-[#be123c]" : "text-[#b45309]"} font-semibold shrink-0">&rarr; ${escapeHtml(t.verb)}</span><span class="font-bold text-[#1f2933] truncate">${escapeHtml(NODES[t.to] ? NODES[t.to].short : t.to)}</span></button>`).join("")}
+      </div>
+    </div>
+    ${n.invariants && n.invariants.length ? `<div class="space-y-1.5"><div class="text-[0.75rem] font-bold uppercase tracking-wider text-[#52606d]">Enforced Invariants</div>${n.invariants.map(inv => `<div class="p-2.5 rounded-xl border text-xs flex items-start justify-between gap-2 bg-[#faf8f5] border-[#e7e2d9] text-[#3e4c59]"><span>${escapeHtml(inv.text)}</span><span class="shrink-0 text-[0.75rem] font-bold px-1.5 py-0.5 rounded bg-white border border-[#d6d0c4]">${escapeHtml(inv.ref)}</span></div>`).join("")}</div>` : ""}
+    ${n.actions && n.actions.length ? `<div class="space-y-1.5"><div class="text-[0.75rem] font-bold uppercase tracking-wider text-[#52606d]">Legal Action Contracts</div>${n.actions.map(a => `<div class="p-2.5 rounded-xl bg-[#1f2933] text-[#e4e7eb] text-xs"><div class="font-mono font-bold text-[#5eead4]">${escapeHtml(a.verb)}</div><div class="text-[0.75rem] text-[#cbd2d9] mt-0.5">Caller: ${escapeHtml(a.caller)} &bull; ${escapeHtml(a.post)}</div></div>`).join("")}</div>` : ""}
+    <div class="pt-2 border-t border-[#f0ebe1] text-[0.75rem] text-[#52606d] flex items-center justify-between gap-2">
+      <code class="bg-[#faf8f5] px-1.5 py-0.5 rounded border border-[#e7e2d9] truncate">${escapeHtml(n.repoPath || "in-memory")}</code>
+      <span class="text-[#0f766e] font-semibold shrink-0">${escapeHtml(n.authority)}</span>
+    </div>`;
+}
+
+function renderNeighborhoodTab() {
+  const n = NODES[selectedId];
+  if (!n) {
+    document.getElementById("focusConceptPills").innerHTML = `<span class="text-xs text-[#52606d]">No concepts indexed yet.</span>`;
+    document.getElementById("nhUpstream").innerHTML = "";
+    document.getElementById("nhDownstream").innerHTML = "";
+    document.getElementById("nhCenterCard").innerHTML = `<div class="text-center space-y-2 py-4"><h3 class="text-base font-bold text-[#1f2933]">No Entities Indexed Yet</h3><p class="text-xs text-[#52606d]">Run <code class="font-mono bg-[#faf8f5] px-1.5 py-0.5 rounded border border-[#e7e2d9]">ont scan &lt;repos&gt; &amp;&amp; ont bootstrap-tbox</code> to inspect 1-hop neighborhoods.</p></div>`;
+    return;
+  }
+  document.getElementById("focusConceptPills").innerHTML = `<span class="font-bold text-[#52606d] mr-1">Focus Concept:</span>` +
+    Object.values(NODES).slice(0, 12).map(item => `
+      <button data-action="select-node" data-id="${escapeHtml(item.id)}" class="px-2.5 py-1 rounded-lg border text-xs ${item.id === selectedId ? "font-bold bg-[#0f766e] text-white border-[#0f766e]" : "font-semibold bg-[#faf8f5] text-[#3e4c59] border-[#e7e2d9]"}">
+        ${escapeHtml(item.label)}
+      </button>
+    `).join("");
+
+  const up = TRACKS.filter(t => t.to === n.id);
+  const down = TRACKS.filter(t => t.from === n.id);
+  document.getElementById("nhUpstream").innerHTML = up.length ? up.map(t => {
+    const s = NODES[t.from];
+    return `<button data-action="select-node" data-id="${escapeHtml(s.id)}" class="w-full text-left p-3.5 rounded-xl border-2 ${t.drift ? "bg-[#fff1f2] border-[#fda4af]" : "bg-white border-[#e7e2d9]"} shadow-sm block"><div class="flex items-center justify-between"><span class="text-[0.75rem] font-bold px-1.5 py-0.5 rounded border ${kindBadge(s.kind)}">${escapeHtml(s.kind)}</span><span class="text-[0.75rem] font-mono font-bold ${t.drift ? "text-[#be123c]" : "text-[#0f766e]"}">${escapeHtml(t.verb)} &rarr;</span></div><div class="text-sm font-bold text-[#1f2933] mt-1.5">${escapeHtml(s.label)}</div><div class="text-xs text-[#52606d]">${escapeHtml(s.zoneLabel)} &bull; ${escapeHtml(s.owner)}</div></button>`;
+  }).join("") : `<div class="p-4 rounded-xl border border-dashed border-[#d6d0c4] text-xs text-[#52606d]">Root boundary concept.</div>`;
+
+  document.getElementById("nhDownstream").innerHTML = down.length ? down.map(t => {
+    const d = NODES[t.to];
+    return `<button data-action="select-node" data-id="${escapeHtml(d.id)}" class="w-full text-left p-3.5 rounded-xl border-2 ${t.drift ? "bg-[#fff1f2] border-[#fda4af]" : "bg-white border-[#e7e2d9]"} shadow-sm block"><div class="flex items-center justify-between"><span class="text-[0.75rem] font-mono font-bold ${t.drift ? "text-[#be123c]" : "text-[#b45309]"}">&rarr; ${escapeHtml(t.verb)}</span><span class="text-[0.75rem] font-bold px-1.5 py-0.5 rounded border ${kindBadge(d.kind)}">${escapeHtml(d.kind)}</span></div><div class="text-sm font-bold text-[#1f2933] mt-1.5">${escapeHtml(d.label)}</div><div class="text-xs text-[#52606d]">${escapeHtml(d.zoneLabel)} &bull; ${escapeHtml(d.owner)}</div></button>`;
+  }).join("") : `<div class="p-4 rounded-xl border border-dashed border-[#d6d0c4] text-xs text-[#52606d]">Terminal sink node.</div>`;
+
+  document.getElementById("nhCenterCard").innerHTML = `
+    <div class="flex items-start justify-between border-b border-[#f0ebe1] pb-4">
+      <div><span class="text-[0.75rem] font-bold px-2 py-0.5 rounded border ${kindBadge(n.kind)}">${escapeHtml(n.kind)}</span><h2 class="text-2xl font-bold text-[#1f2933] mt-1.5">${escapeHtml(n.label)}</h2></div>
+      <div class="text-right text-xs"><div class="font-bold text-[#1f2933]">${escapeHtml(n.owner)}</div><div class="text-[#0f766e] mt-0.5">${escapeHtml(n.authority)}</div></div>
+    </div>
+    <p class="text-sm text-[#3e4c59] leading-relaxed">${escapeHtml(n.summary)}</p>
+    ${n.states && n.states.length ? `<div class="p-3.5 rounded-xl schematic-well border border-[#e7e2d9]"><div class="text-[0.75rem] font-bold uppercase text-[#52606d] mb-2">State Lifecycle</div><div class="flex flex-wrap items-center gap-2">${n.states.map((s, idx) => `<span class="px-3 py-1 rounded-full bg-white border-2 border-[#0f766e] text-xs font-mono font-bold">${escapeHtml(s)}</span>${idx < n.states.length - 1 ? '<span class="text-[#0f766e] font-bold">&rarr;</span>' : ""}`).join("")}</div></div>` : ""}`;
+}
+
+function renderDriftTab() {
+  document.getElementById("driftCardsGrid").innerHTML = DRIFT_ITEMS.length ? DRIFT_ITEMS.map(d => `
+    <div class="card-surface rounded-2xl p-5 shadow-sm flex flex-col justify-between space-y-3">
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between"><span class="text-[0.75rem] font-bold uppercase px-2 py-0.5 rounded bg-[#fff1f2] text-[#be123c] border border-[#fecdd3]">${escapeHtml(d.id)} &bull; ${escapeHtml(d.severity)}</span><span class="text-xs text-[#52606d]">${escapeHtml(d.kind)}</span></div>
+        <h3 class="text-base font-bold text-[#1f2933]">${escapeHtml(d.title)}</h3>
+        <div class="p-3 rounded-xl bg-[#f0fdfa] border border-[#99f6e4] text-xs"><div class="font-bold text-[#0f766e] uppercase text-[0.75rem]">Normative TBox / ADR</div><p class="mt-0.5 text-[#1f2933]">${escapeHtml(d.normative)}</p></div>
+        <div class="p-3 rounded-xl bg-[#fff1f2] border border-[#fecdd3] text-xs"><div class="font-bold text-[#be123c] uppercase text-[0.75rem]">Observed Code Fact</div><p class="mt-0.5 text-[#1f2933]">${escapeHtml(d.observed)}</p></div>
+        <p class="text-xs text-[#52606d]"><strong>Remediation:</strong> ${escapeHtml(d.consequence)}</p>
+      </div>
+      <div class="pt-2 border-t border-[#f0ebe1] flex justify-between items-center">
+        <button data-action="locate-node" data-id="${escapeHtml(d.focusNode)}" class="text-xs font-bold text-[#0f766e] hover:underline">Locate on Schematic &rarr;</button>
+      </div>
+    </div>
+  `).join("") : `<div class="col-span-2 p-6 rounded-2xl bg-[#f0fdfa] border border-[#99f6e4] text-sm text-[#0f766e] font-semibold">No active architectural drift alerts detected.</div>`;
+
+  const grid = document.getElementById("fullDsmGrid");
+  grid.style.gridTemplateColumns = `repeat(${ZONES.length + 1}, minmax(0, 1fr))`;
+  let html = `<div class="p-1.5 text-[#52606d] font-bold">From\\To</div>` + ZONES.map(z => `<div class="p-1.5 font-bold text-[#1f2933] truncate">${escapeHtml(z.id.slice(0, 4).toUpperCase())}</div>`).join("");
+  ZONES.forEach(r => {
+    html += `<div class="p-1.5 font-bold text-[#1f2933] text-left truncate">${escapeHtml(r.id.slice(0, 4).toUpperCase())}</div>`;
+    ZONES.forEach(c => {
+      const hits = TRACKS.filter(t => t.fromZ === r.id && t.toZ === c.id);
+      const hasDrift = hits.some(t => t.drift);
+      if (!hits.length) html += `<div class="p-2 rounded-lg bg-[#faf8f5] text-slate-300">&middot;</div>`;
+      else {
+        const cls = hasDrift ? "bg-[#fff1f2] text-[#be123c] border-[#fda4af] font-bold" : "bg-[#f0fdfa] text-[#0f766e] border-[#99f6e4] font-bold";
+        html += `<button data-action="jump-matrix" data-from="${escapeHtml(r.id)}" data-to="${escapeHtml(c.id)}" class="p-2 rounded-lg border ${cls}">${hits.length}${hasDrift ? "!" : ""}</button>`;
+      }
+    });
+  });
+  grid.innerHTML = html;
+
+  document.getElementById("coverageTableBody").innerHTML = COVERAGE_ROWS.map(row => `
+    <tr>
+      <td class="py-3 pr-4 font-bold text-[#1f2933]">${escapeHtml(row.displayName)}</td>
+      <td class="py-3 pr-4">${escapeHtml(row.owner)}</td>
+      <td class="py-3 pr-4">${escapeHtml(row.factCount)} facts</td>
+      <td class="py-3 pr-4">${escapeHtml((row.adrRefs || []).join(", ") || "—")}</td>
+      <td class="py-3 pr-4"><span class="px-2 py-0.5 rounded font-semibold ${row.hasDrift ? "bg-[#fff1f2] text-[#be123c]" : "bg-[#f0fdfa] text-[#0f766e]"}">${escapeHtml(row.driftStatus)}</span></td>
+      <td class="py-3 font-semibold ${row.coverageState === "complete" ? "text-[#0f766e]" : "text-[#b45309]"}">${escapeHtml(row.coverageState)} (${escapeHtml(row.coverageNote)})</td>
+    </tr>
+  `).join("");
+}
+
+function renderVocabularyTab() {
+  const box = document.getElementById("polysemyContainer");
+  if (!POLYSEMY_COLLISIONS.length) {
+    box.innerHTML = `<div class="p-6 rounded-xl bg-[#f0fdfa] border border-[#99f6e4] text-sm text-[#0f766e] font-semibold">No cross-context polysemy collisions detected.</div>`;
+    return;
+  }
+  box.innerHTML = POLYSEMY_COLLISIONS.map(col => `
+    <div class="schematic-well rounded-xl border border-[#e7e2d9] p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="px-3 py-1 rounded-full bg-[#fffbeb] border-2 border-[#d97706] text-xs font-black text-[#92400e]">OVERLOADED WORD: "${escapeHtml(col.rawTerm)}"</span>
+        <span class="text-xs text-[#52606d]">${escapeHtml(col.recommendation)}</span>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-${Math.min(Math.max(col.candidates.length, 1), 3)} gap-3">
+        ${col.candidates.map(cand => `
+          <button data-action="locate-node" data-id="${escapeHtml(cand.nodeId)}" class="text-left p-4 rounded-xl bg-white border-2 border-[#0f766e] hover:shadow-md transition-shadow">
+            <div class="text-[0.75rem] font-bold uppercase text-[#0f766e]">IN ${escapeHtml(cand.context)} CONTEXT</div>
+            <div class="text-base font-black text-[#1f2933] mt-1">${escapeHtml(cand.canonical)}</div>
+            <div class="text-xs text-[#52606d] mt-1">Click to inspect on Schematic &rarr;</div>
+          </button>
+        `).join("")}
+      </div>
+    </div>
+  `).join("");
+}
+
+function jumpFromMatrix(fromZ, toZ) {
+  switchTab("schematic");
+  setZoom(2);
+  overlayMode = "explore";
+  brushedZones = { from: fromZ, to: toZ };
+  renderAll();
+}
+
+document.addEventListener("click", (ev) => {
+  const dd = document.getElementById("searchDropdown");
+  const inp = document.getElementById("searchInput");
+  if (dd && !dd.contains(ev.target) && ev.target !== inp) dd.classList.add("hidden");
+
+  const el = ev.target.closest("[data-action]");
+  if (!el) return;
+  const act = el.dataset.action;
+  if (act === "switch-tab") switchTab(el.dataset.tab || "schematic");
+  else if (act === "adjust-font") adjustFontScale(parseFloat(el.dataset.delta || "0"));
+  else if (act === "refresh-api") refreshFromApi();
+  else if (act === "set-zoom") setZoom(parseInt(el.dataset.zoom || "2", 10));
+  else if (act === "step-walk") stepWalk(parseInt(el.dataset.delta || "0", 10));
+  else if (act === "open-selected-chip") openSelectedChip();
+  else if (act === "set-overlay") setOverlay(el.dataset.overlay || "explore");
+  else if (act === "open-chip") { switchTab("schematic"); openChipXray(el.dataset.id || ""); }
+  else if (act === "pick-search") pickSearch(el.dataset.id || "");
+  else if (act === "select-node") selectNode(el.dataset.id || "");
+  else if (act === "toggle-blast") {
+    switchTab("schematic");
+    setZoom(2);
+    setOverlay(overlayMode === "blast" ? "explore" : "blast");
+  }
+  else if (act === "filter-zone") { onFilterContext(el.dataset.zone || "all"); setZoom(2); }
+  else if (act === "locate-node") { selectNode(el.dataset.id || ""); switchTab("schematic"); setZoom(2); }
+  else if (act === "jump-matrix") jumpFromMatrix(el.dataset.from || "", el.dataset.to || "");
+});
+
+document.addEventListener("dblclick", (ev) => {
+  const el = ev.target.closest("[data-dbl-action]");
+  if (!el) return;
+  if (el.dataset.dblAction === "open-chip") openChipXray(el.dataset.id || "");
+});
+
+window.addEventListener("DOMContentLoaded", () => {
+  const searchInput = document.getElementById("searchInput");
+  if (searchInput) searchInput.addEventListener("input", (ev) => onSearch(ev.target.value));
+  const ctxSelect = document.getElementById("ctxFilterSelect");
+  if (ctxSelect) ctxSelect.addEventListener("change", (ev) => onFilterContext(ev.target.value));
+  applyPayload(PAYLOAD);
+  renderAll();
+});
+</script>
+</body>
+</html>

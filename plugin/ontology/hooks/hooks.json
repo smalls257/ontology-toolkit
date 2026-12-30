@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/bin/ontology-hook.sh\" SessionStart || %CLAUDE_PLUGIN_ROOT%\\bin\\ontology-hook.cmd SessionStart",
+            "timeout": 2
+          }
+        ]
+      }
+    ]
+  }
+}

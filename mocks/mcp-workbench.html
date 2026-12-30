@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Software Factory MCP Tool &amp; Governance Workbench — Mock</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body {
+    background-color: #faf8f5;
+    color: #1f2933;
+    font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  .card-surface {
+    background-color: #ffffff;
+    border: 1px solid #e7e2d9;
+  }
+  .wb-tab.active {
+    background-color: #1f2933;
+    color: #faf8f5;
+    border-color: #1f2933;
+  }
+  .tool-pill.selected {
+    border-color: #0f766e;
+    background-color: #f0fdfa;
+    color: #0f766e;
+  }
+</style>
+</head>
+<body class="antialiased min-h-screen flex flex-col">
+
+<!-- Top Suite Navigation -->
+<div class="bg-[#1f2933] text-[#e4e7eb] text-xs border-b border-[#323f4b]">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-2">
+      <span class="px-2 py-0.5 rounded bg-[#0f766e] text-white font-bold tracking-wide uppercase text-[0.75rem]">Mockup Suite</span>
+      <span class="text-[#cbd2d9]">Software Factory Ontology Toolkit</span>
+    </div>
+    <div class="flex flex-wrap items-center gap-3.5">
+      <a href="../index.html" class="text-[#cbd2d9] hover:text-white transition-colors">Hub</a>
+      <a href="user-journeys.html" class="text-[#cbd2d9] hover:text-white transition-colors">0. Journeys</a>
+      <a href="ontology-visualizer.html" class="text-[#cbd2d9] hover:text-white transition-colors">1A. Card Lenses</a>
+      <a href="ontology-explorer-constellation.html" class="text-[#cbd2d9] hover:text-white transition-colors">1B. Constellation</a>
+      <a href="ontology-explorer-blueprint.html" class="text-[#cbd2d9] hover:text-white transition-colors">1C. Metro &amp; Zoom</a>
+      <a href="mcp-workbench.html" class="text-[#5eead4] font-semibold">2. MCP Workbench</a>
+    </div>
+  </div>
+</div>
+
+<!-- Workbench Header -->
+<header class="sticky top-0 z-30 border-b border-[#e7e2d9] bg-[#faf8f5]/95 backdrop-blur-sm">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 space-y-3">
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2.5">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-[#1f2933] text-[#5eead4] font-bold text-sm">&#x2318;</span>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-[#1f2933]">Ontology MCP Harness &amp; Governance Workbench</h1>
+          <span class="text-[0.8125rem] font-semibold px-2.5 py-0.5 rounded-full bg-[#fffbeb] text-[#b45309] border border-[#fde68a]" id="pendingQueueBadge">4 Proposals Pending</span>
+        </div>
+        <p class="text-xs sm:text-sm text-[#52606d] mt-0.5">Operational console for Agent MCP tool calls, Component A multi-source extraction, Component B alias/conflict governance, and CI PR gates.</p>
+      </div>
+      <div class="flex items-center gap-2 text-xs">
+        <span class="px-2.5 py-1 rounded-lg bg-white border border-[#e7e2d9] text-[#3e4c59]">TBox: <strong>v2.4.0 (LinkML)</strong></span>
+        <span class="px-2.5 py-1 rounded-lg bg-[#f0fdfa] border border-[#99f6e4] text-[#0f766e] font-semibold">Offline Airplane-Mode Ready</span>
+      </div>
+    </div>
+
+    <nav class="flex flex-wrap gap-1.5" aria-label="Workbench Tabs">
+      <button onclick="switchWbTab('harness')" id="wbtab-harness" class="wb-tab active px-3.5 py-1.5 rounded-lg text-xs font-semibold border border-[#e7e2d9] transition-colors">
+        1. Agent Harness MCP Simulator
+      </button>
+      <button onclick="switchWbTab('extractor')" id="wbtab-extractor" class="wb-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold border border-[#e7e2d9] bg-white text-[#3e4c59] hover:bg-[#f1ede6] transition-colors">
+        2. Component A: Multi-Source Extractor
+      </button>
+      <button onclick="switchWbTab('governor')" id="wbtab-governor" class="wb-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold border border-[#e7e2d9] bg-white text-[#3e4c59] hover:bg-[#f1ede6] transition-colors">
+        3. Component B: Governor &amp; Alias Queue
+      </button>
+      <button onclick="switchWbTab('cigate')" id="wbtab-cigate" class="wb-tab px-3.5 py-1.5 rounded-lg text-xs font-semibold border border-[#e7e2d9] bg-white text-[#3e4c59] hover:bg-[#f1ede6] transition-colors">
+        4. TBox Schema &amp; PR CI Gate
+      </button>
+    </nav>
+  </div>
+</header>
+
+<main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full space-y-6">
+
+  <!-- =================================================================== -->
+  <!-- TAB 1: AGENT HARNESS MCP SIMULATOR                                  -->
+  <!-- =================================================================== -->
+  <section id="wbpanel-harness" class="wb-panel space-y-5">
+    <div class="card-surface rounded-2xl p-5 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div>
+        <span class="text-xs font-bold uppercase tracking-wider text-[#0f766e]">Coding Agent Context Injection</span>
+        <h2 class="text-lg font-bold text-[#1f2933] mt-0.5">Active Factory Ticket: "Support Partial Refunds &amp; Voiding Unpaid Invoices from Checkout"</h2>
+        <p class="text-xs text-[#52606d] mt-0.5">Select an MCP tool call below to inspect the exact request/response the agent receives during Design Mode and Implementation Mode.</p>
+      </div>
+      <div class="flex items-center gap-3 shrink-0 bg-[#faf8f5] px-4 py-2.5 rounded-xl border border-[#e7e2d9] text-xs">
+        <div>
+          <div class="text-[0.75rem] uppercase text-[#52606d] font-bold">MCP Token Cost</div>
+          <div id="tokenBudgetStat" class="text-sm font-bold text-[#0f766e]">640 / 1,500 tok</div>
+        </div>
+        <div class="h-7 w-px bg-[#e7e2d9]"></div>
+        <div>
+          <div class="text-[0.75rem] uppercase text-[#52606d] font-bold">vs. Flat Vector RAG</div>
+          <div class="text-sm font-bold text-[#616e7c] line-through">13,800 tok (20 chunks)</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tool Selector Buttons -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <button onclick="selectMcpTool('slice')" id="mcp-btn-slice" class="tool-pill selected p-3.5 rounded-xl border-2 bg-white text-left transition-all">
+        <div class="text-[0.75rem] font-bold uppercase tracking-wider">Design Mode</div>
+        <div class="text-xs font-mono font-bold mt-1">get_domain_slice()</div>
+        <div class="text-[0.8125rem] text-[#52606d] mt-0.5">2-hop entities, invariants &amp; coverage</div>
+      </button>
+      <button onclick="selectMcpTool('blast')" id="mcp-btn-blast" class="tool-pill p-3.5 rounded-xl border-2 border-[#e7e2d9] bg-white text-left transition-all">
+        <div class="text-[0.75rem] font-bold uppercase tracking-wider">Design Mode</div>
+        <div class="text-xs font-mono font-bold mt-1">check_blast_radius()</div>
+        <div class="text-[0.8125rem] text-[#52606d] mt-0.5">Downstream breaks + hidden SQL drift</div>
+      </button>
+      <button onclick="selectMcpTool('action')" id="mcp-btn-action" class="tool-pill p-3.5 rounded-xl border-2 border-[#e7e2d9] bg-white text-left transition-all">
+        <div class="text-[0.75rem] font-bold uppercase tracking-wider">Implementation Mode</div>
+        <div class="text-xs font-mono font-bold mt-1">get_action_contract()</div>
+        <div class="text-[0.8125rem] text-[#52606d] mt-0.5">Pre/postconditions &amp; allowed callers</div>
+      </button>
+      <button onclick="selectMcpTool('validate')" id="mcp-btn-validate" class="tool-pill p-3.5 rounded-xl border-2 border-[#e7e2d9] bg-white text-left transition-all">
+        <div class="text-[0.75rem] font-bold uppercase tracking-wider">Pre-PR Verification</div>
+        <div class="text-xs font-mono font-bold mt-1">validate_design_contract()</div>
+        <div class="text-[0.8125rem] text-[#52606d] mt-0.5">Catches alias &amp; boundary bugs early</div>
+      </button>
+    </div>
+
+    <!-- Split Inspector: Request/Response vs Agent Decision Delta -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <div class="lg:col-span-7 card-surface rounded-2xl p-5 shadow-sm space-y-4">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-[#52606d]">MCP JSON-RPC Invocation &amp; Token-Budgeted Output</span>
+          <span class="text-[0.8125rem] px-2 py-0.5 rounded bg-[#f0fdfa] text-[#0f766e] font-mono">read-only stateless</span>
+        </div>
+        <div>
+          <div class="text-[0.8125rem] font-semibold text-[#52606d] mb-1">Agent Tool Request:</div>
+          <pre id="mcpRequestPre" class="bg-[#1f2933] text-[#5eead4] text-xs p-3.5 rounded-xl overflow-x-auto font-mono"></pre>
+        </div>
+        <div>
+          <div class="text-[0.8125rem] font-semibold text-[#52606d] mb-1">Ontology MCP Response (includes explicit <code>coverage_status</code> sensor):</div>
+          <pre id="mcpResponsePre" class="bg-[#1f2933] text-[#e4e7eb] text-[0.8125rem] leading-relaxed p-4 rounded-xl overflow-x-auto font-mono max-h-96 overflow-y-auto"></pre>
+        </div>
+      </div>
+
+      <div class="lg:col-span-5 space-y-4">
+        <div class="card-surface rounded-2xl p-5 shadow-sm space-y-4">
+          <span class="text-xs font-bold uppercase tracking-wider text-[#0f766e]">Behavioral Lift in the Software Factory</span>
+          <div id="agentComparisonBox" class="space-y-3"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =================================================================== -->
+  <!-- TAB 2: COMPONENT A — MULTI-SOURCE EXTRACTOR                         -->
+  <!-- =================================================================== -->
+  <section id="wbpanel-extractor" class="wb-panel hidden space-y-5">
+    <div class="card-surface rounded-2xl p-5 shadow-sm">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-[#0f766e]">Component A — Read/Propose Only</span>
+          <h2 class="text-lg font-bold text-[#1f2933] mt-0.5">Multi-Source Evidence Stream &amp; Candidate Extraction</h2>
+          <p class="text-xs text-[#52606d] mt-0.5">Deterministic parsers establish ground-truth symbols (`authority: 1.0`); structured-output LLMs propose human intent strictly constrained to TBox types.</p>
+        </div>
+        <div class="flex flex-wrap gap-1.5">
+          <button onclick="selectSourceSample('ast')" id="src-btn-ast" class="src-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#1f2933] text-white">1. tree-sitter AST + SQL</button>
+          <button onclick="selectSourceSample('openapi')" id="src-btn-openapi" class="src-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#faf8f5] border border-[#e7e2d9] text-[#3e4c59]">2. OpenAPI 3.1</button>
+          <button onclick="selectSourceSample('adr')" id="src-btn-adr" class="src-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#faf8f5] border border-[#e7e2d9] text-[#3e4c59]">3. ADR Markdown</button>
+          <button onclick="selectSourceSample('slack')" id="src-btn-slack" class="src-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#faf8f5] border border-[#e7e2d9] text-[#3e4c59]">4. Slack #arch-billing</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <div class="card-surface rounded-2xl p-5 shadow-sm space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase text-[#52606d]" id="rawArtifactTitle">Raw Artifact</span>
+          <span id="rawAuthorityBadge" class="text-[0.8125rem] font-bold px-2.5 py-0.5 rounded-full"></span>
+        </div>
+        <pre id="rawArtifactPre" class="bg-[#1f2933] text-[#e4e7eb] text-xs leading-relaxed p-4 rounded-xl overflow-x-auto font-mono whitespace-pre-wrap"></pre>
+      </div>
+
+      <div class="card-surface rounded-2xl p-5 shadow-sm space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase text-[#0f766e]">Emitted Candidate Envelope (Never Auto-Overwrites Rules)</span>
+          <span class="text-[0.8125rem] text-[#52606d] font-mono">-> Component B Queue</span>
+        </div>
+        <pre id="extractedCandidatePre" class="bg-[#faf8f5] border border-[#e7e2d9] text-[#1f2933] text-xs leading-relaxed p-4 rounded-xl overflow-x-auto font-mono"></pre>
+        <div id="extractorGuardrailNote" class="p-3 rounded-xl bg-[#fffbeb] border border-[#fde68a] text-xs text-[#92400e]"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =================================================================== -->
+  <!-- TAB 3: COMPONENT B — GOVERNOR, ALIAS RESOLVER & TRIAGE QUEUE        -->
+  <!-- =================================================================== -->
+  <section id="wbpanel-governor" class="wb-panel hidden space-y-5">
+    <div class="card-surface rounded-2xl p-5 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div>
+        <span class="text-xs font-bold uppercase tracking-wider text-[#b45309]">Component B — Human &amp; Policy Governance</span>
+        <h2 class="text-lg font-bold text-[#1f2933] mt-0.5">Candidate Resolution, Polysemy Protection &amp; Conflict Triage</h2>
+        <p class="text-xs text-[#52606d] mt-0.5">Review extracted proposals before they mutate canonical TBox schemas or bounded-context aliases.</p>
+      </div>
+      <button onclick="resetGovernanceQueue()" class="text-xs px-3 py-1.5 rounded-lg border border-[#d6d0c4] bg-white text-[#3e4c59] hover:bg-[#faf8f5] self-start sm:self-center">
+        Reset Demo Queue
+      </button>
+    </div>
+
+    <div id="governanceList" class="space-y-4"></div>
+  </section>
+
+  <!-- =================================================================== -->
+  <!-- TAB 4: TBOX SCHEMA & PR CI GATE                                     -->
+  <!-- =================================================================== -->
+  <section id="wbpanel-cigate" class="wb-panel hidden space-y-5">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <!-- Left: Git-Versioned TBox YAML -->
+      <div class="lg:col-span-6 card-surface rounded-2xl p-5 shadow-sm space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-[#0f766e]">Git-Versioned Schema (TBox)</span>
+            <h3 class="text-base font-bold text-[#1f2933]">ontology/tbox/billing.linkml.yaml</h3>
+          </div>
+          <span class="text-[0.8125rem] font-mono px-2 py-0.5 rounded bg-[#faf8f5] border border-[#e7e2d9]">SHA: a81f3c9</span>
+        </div>
+        <pre class="bg-[#1f2933] text-[#e4e7eb] text-xs leading-relaxed p-4 rounded-xl overflow-x-auto font-mono">bounded_context: billing
+owner: "@billing-core"
+
+entities:
+  Invoice:
+    canonical_id: "Billing::Invoice"
+    scoped_aliases: ["Bill", "BillingStatement", "TaxInvoice"]
+    disjoint_from: ["Identity::Tenant", "Checkout::Order"]
+    primary_store: "postgres://billing/invoices"
+    sole_writer: "svc:billing-api"
+    sole_reader: "svc:billing-api"   # Enforces ADR-011
+    states: [draft, issued, paid, void]
+    invariants:
+      - id: INV-BIL-01
+        rule: "must reference 1 Identity::Tenant via canonical tenant_id"
+      - id: INV-BIL-02
+        rule: "total_cents immutable when status in [issued, paid]"
+    actions:
+      void_invoice:
+        preconditions: ["status == issued", "settled_cents == 0"]
+        allowed_callers: ["svc:billing-api", "workflow:refund-orchestrator"]
+        postconditions: ["status == void", "emits evt:InvoiceVoided"]</pre>
+      </div>
+
+      <!-- Right: Simulated GitHub PR Ontology Check -->
+      <div class="lg:col-span-6 card-surface rounded-2xl p-5 shadow-sm space-y-4">
+        <div class="flex items-center justify-between border-b border-[#f0ebe1] pb-3">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-[#be123c]">Automated CI PR Check</span>
+            <h3 class="text-base font-bold text-[#1f2933]">PR #422 — feat(checkout): auto-void unpaid invoices on cancel</h3>
+          </div>
+          <span id="ciStatusPill" class="text-xs font-bold px-2.5 py-1 rounded-full bg-[#fff1f2] text-[#be123c] border border-[#fecdd3]">2 Blocking Violations</span>
+        </div>
+
+        <div class="space-y-3 text-xs">
+          <div class="p-3.5 rounded-xl bg-[#fff1f2] border border-[#fecdd3] space-y-1.5">
+            <div class="flex items-center justify-between font-bold text-[#be123c]">
+              <span>&#x2717; Rule ADR-011 / INV-BIL-ENCAPSULATION</span>
+              <span class="font-mono text-[0.8125rem]">checkout-svc/src/cancel.ts:47</span>
+            </div>
+            <p class="text-[#1f2933]">Detected direct SQL mutation <code>UPDATE billing.invoices SET status = 'void'</code> inside <code>Checkout &amp; Orders</code> context.</p>
+            <p class="text-[#0f766e] font-semibold">Fix: Invoke <code>POST /v2/invoices/{id}/void</code> action contract via <code>workflow:refund-orchestrator</code>.</p>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-[#fff1f2] border border-[#fecdd3] space-y-1.5">
+            <div class="flex items-center justify-between font-bold text-[#be123c]">
+              <span>&#x2717; Rule TBOX-CANONICAL-NAMING</span>
+              <span class="font-mono text-[0.8125rem]">checkout-svc/src/dto/cancel_req.ts:12</span>
+            </div>
+            <p class="text-[#1f2933]">DTO introduces <code>customerOrgId: string</code>. In <code>Checkout</code> &amp; <code>Identity</code> contexts, canonical key is <code>tenantId</code> (<code>Identity::Tenant</code>).</p>
+            <p class="text-[#0f766e] font-semibold">Fix: Rename property to <code>tenantId</code> to match TBox v2.4.0.</p>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-[#f0fdfa] border border-[#99f6e4] flex items-center justify-between">
+            <span class="font-semibold text-[#0f766e]">&#x2713; Precondition Check: <code>void_invoice</code> requires <code>status == issued</code></span>
+            <span class="text-[0.8125rem] font-mono text-[#115e59]">Verified in guard clause</span>
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-[#f0ebe1] flex items-center justify-between">
+          <span class="text-[0.8125rem] text-[#52606d]">Agent receives this exact diff payload via <code>validate_design_contract</code> before opening the PR.</span>
+          <a href="ontology-visualizer.html" class="text-xs font-semibold text-[#0f766e] hover:underline">View in Atlas &#x2192;</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+// ============================================================================
+// TAB 1: MCP HARNESS TOOL PAYLOADS
+// ============================================================================
+const MCP_TOOLS = {
+  slice: {
+    tokens: "640 / 1,500 tok",
+    req: `{
+  "tool": "ontology.get_domain_slice",
+  "arguments": {
+    "terms": ["Invoice", "Order", "void"],
+    "bounded_contexts": ["checkout", "billing"],
+    "max_depth": 2,
+    "token_budget": 1200
+  }
+}`,
+    res: `{
+  "tbox_version": "2.4.0@a81f3c9",
+  "coverage_status": {
+    "state": "partial_warning",
+    "indexed_repos": ["identity-api", "checkout-svc", "billing-api", "receipt-notifier"],
+    "unindexed_repos": ["legacy-mailer"],
+    "note": "Do not assume zero email consumers in legacy-mailer."
+  },
+  "canonical_glossary": {
+    "Identity::Tenant": { "key": "tenant_id", "avoid_aliases": ["account_id", "customer_org_id"] },
+    "Billing::Invoice": { "key": "invoice_id", "owner": "@billing-core", "sole_db_accessor": "svc:billing-api" }
+  },
+  "invariants": [
+    "ADR-011: No service outside Billing may read/write billing.* Postgres tables.",
+    "ADR-014: Issued Billing::Invoice totals are immutable; use CreditNote for partial refunds, void_invoice only when unpaid."
+  ],
+  "active_drift_warnings": [
+    "svc:checkout-worker currently has an illegal SQL read at src/jobs/reconcile.ts:84 — DO NOT copy this pattern."
+  ]
+}`,
+    withoutPlan: "Copies existing pattern from `reconcile.ts:84` and writes a direct SQL query against `billing.invoices`, names the parameter `accountId`, and tries to subtract partial refund amounts directly from `invoice.total_cents`.",
+    withPlan: "Uses `tenant_id`, respects `ADR-014` by splitting full unpaid cancellation (`POST /v2/invoices/{id}/void`) from partial settled refunds (`CreditNote`), and explicitly flags `legacy-mailer` in the PR checklist due to `coverage_status`."
+  },
+  blast: {
+    tokens: "510 / 1,500 tok",
+    req: `{
+  "tool": "ontology.check_blast_radius",
+  "arguments": {
+    "entity_id": "Billing::Invoice",
+    "proposed_change": "add_partial_refund_credit_note_relation",
+    "include_observed_drift": true
+  }
+}`,
+    res: `{
+  "origin": "Billing::Invoice",
+  "direct_1hop_impacts": [
+    { "node": "svc:billing-api", "reason": "Owns /v2/invoices & domain model", "owner": "@billing-core" },
+    { "node": "evt:InvoicePaid", "reason": "Settlement payload consumers", "owner": "@billing-core" },
+    {
+      "node": "svc:checkout-worker",
+      "reason": "OBSERVED DRIFT: Direct SQL SELECT on billing.invoices (reconcile.ts:84)",
+      "severity": "critical_hidden_coupling",
+      "owner": "@checkout-eng"
+    }
+  ],
+  "transitive_2hop_impacts": [
+    { "node": "svc:receipt-notifier", "reason": "Renders PDF from evt:InvoicePaid", "owner": "@platform-infra" }
+  ],
+  "required_reviewers": ["@billing-core", "@checkout-eng"]
+}`,
+    withoutPlan: "Assumes only `billing-api` cares about `Invoice` schema changes because OpenAPI specs show no external callers on that table.",
+    withPlan: "Spots the hidden SQL coupling in `checkout-worker` before writing a single line of migration code and sequences decoupling `reconcile.ts:84` first."
+  },
+  action: {
+    tokens: "390 / 1,500 tok",
+    req: `{
+  "tool": "ontology.get_action_contract",
+  "arguments": {
+    "entity_id": "Billing::Invoice",
+    "action": "void_invoice"
+  }
+}`,
+    res: `{
+  "entity": "Billing::Invoice",
+  "action": "void_invoice",
+  "endpoint": "POST /v2/invoices/{invoice_id}/void",
+  "headers_required": ["Idempotency-Key", "X-Tenant-Id"],
+  "preconditions": [
+    "invoice.status == 'issued'",
+    "invoice.settled_amount_cents == 0"
+  ],
+  "allowed_callers": ["svc:billing-api", "workflow:refund-orchestrator"],
+  "forbidden_callers": ["svc:checkout-worker (must emit evt:OrderCanceled instead)"],
+  "postconditions": [
+    "invoice.status == 'void'",
+    "emits evt:InvoiceVoided.v1"
+  ]
+}`,
+    withoutPlan: "Has `checkout-worker` call `billing-api` synchronously inside a DB transaction without an `Idempotency-Key`, risking double-void races.",
+    withPlan: "Emits `evt:OrderCanceled` (or routes via `workflow:refund-orchestrator`) with required `Idempotency-Key` and checks `settled_amount_cents == 0`."
+  },
+  validate: {
+    tokens: "440 / 1,500 tok",
+    req: `{
+  "tool": "ontology.validate_design_contract",
+  "arguments": {
+    "bounded_context": "checkout",
+    "changed_files": [
+      "services/checkout-svc/src/cancel.ts",
+      "services/checkout-svc/src/dto/cancel_req.ts"
+    ]
+  }
+}`,
+    res: `{
+  "passed": false,
+  "violations": [
+    {
+      "rule_id": "ADR-011",
+      "file": "services/checkout-svc/src/cancel.ts:47",
+      "finding": "Cross-context table reference 'billing.invoices' forbidden in context 'checkout'.",
+      "remediation": "Emit evt:OrderCanceled or call svc:billing-api action contract."
+    },
+    {
+      "rule_id": "TBOX-GLOSSARY-01",
+      "file": "services/checkout-svc/src/dto/cancel_req.ts:12",
+      "finding": "Non-canonical identifier 'customerOrgId'; expected 'tenantId' (Identity::Tenant).",
+      "remediation": "Rename field to 'tenantId'."
+    }
+  ]
+}`,
+    withoutPlan: "Pushes PR with boundary & glossary drift; human senior engineer spends 45 minutes catching it in code review.",
+    withPlan: "Self-corrects both violations locally inside the agent loop in 8 seconds before opening the GitHub PR."
+  }
+};
+
+// ============================================================================
+// TAB 2: MULTI-SOURCE EXTRACTOR SAMPLES
+// ============================================================================
+const SOURCE_SAMPLES = {
+  ast: {
+    title: "services/checkout-svc/src/jobs/reconcile.ts (Lines 80–89)",
+    badge: "Authority: 1.00 (Deterministic AST + SQL)",
+    badgeClass: "bg-[#f0fdfa] text-[#0f766e] border border-[#99f6e4]",
+    raw: `// Commit: 94c1d02 | Context: checkout
+export async function reconcileStalledOrder(db: Pool, orderId: string) {
+  // Quick hotfix to check invoice total
+  const res = await db.query(
+    "SELECT status, total_cents FROM billing.invoices WHERE order_id = $1",
+    [orderId]
+  );
+  return res.rows[0];
+}`,
+    candidate: `{
+  "extractor": "tree-sitter-ts-sql@1.4.2",
+  "deterministic": true,
+  "authority_tier": 1.0,
+  "source_uri": "git://checkout-svc@94c1d02/src/jobs/reconcile.ts#L84",
+  "observed_edges": [
+    {
+      "subject": "svc:checkout-worker",
+      "predicate": "READS_TABLE_DIRECTLY",
+      "object": "postgres://billing/invoices"
+    }
+  ],
+  "conflict_check": "CONTRADICTS normative rule ADR-011 (sole_reader: svc:billing-api)"
+}`,
+    note: "Guardrail: Even though AST extraction has authority 1.0 for 'what code currently does', it routes to Observed Reality and triggers a Drift Alert rather than deleting ADR-011."
+  },
+  openapi: {
+    title: "services/billing-api/openapi.yaml (Lines 136–149)",
+    badge: "Authority: 1.00 (Deterministic OpenAPI)",
+    badgeClass: "bg-[#f0fdfa] text-[#0f766e] border border-[#99f6e4]",
+    raw: `paths:
+  /v2/refunds:
+    post:
+      summary: Issue refund credit note
+      requestBody:
+        content:
+          application/json:
+            schema:
+              required: [account_id, invoice_id, amount_cents]
+              properties:
+                account_id:
+                  type: string
+                  description: Organization UUID`,
+    candidate: `{
+  "extractor": "openapi-contract-parser@2.1.0",
+  "deterministic": true,
+  "authority_tier": 1.0,
+  "source_uri": "git://billing-api@a81f3c9/openapi.yaml#L142",
+  "alias_collision": {
+    "observed_field": "account_id",
+    "description_hint": "Organization UUID",
+    "context": "billing",
+    "warning": "In 'billing' context, 'account_id' maps to Billing::LedgerAccount, NOT Identity::Tenant ('tenant_id')."
+  }
+}`,
+    note: "Guardrail: Context-scoped alias checking catches polysemous field names ('account_id') right when OpenAPI specs change."
+  },
+  adr: {
+    title: "docs/adr/014-immutable-event-invoicing.md",
+    badge: "Authority: 0.90 (Accepted ADR)",
+    badgeClass: "bg-[#eff6ff] text-[#1d4ed8] border border-[#bfdbfe]",
+    raw: `# ADR-014: Immutable Issued Invoices & Async Settlement
+Status: Accepted | Date: 2026-11-02 | Supersedes: ADR-008
+
+## Decision
+Once a Billing::Invoice transitions from \`draft\` to \`issued\`, \`total_cents\` MUST NOT be modified in place. Partial refunds MUST create a linked \`Billing::CreditNote\`. Full cancellation is permitted via \`void_invoice\` ONLY while \`settled_cents == 0\`.`,
+    candidate: `{
+  "extractor": "llm-tbox-constrained@v2",
+  "deterministic": false,
+  "authority_tier": 0.90,
+  "status": "accepted",
+  "supersedes": "ADR-008",
+  "proposed_invariants": [
+    {
+      "target": "Billing::Invoice",
+      "invariant": "total_cents immutable when status == issued",
+      "verbatim_quote": "Once a Billing::Invoice transitions from draft to issued, total_cents MUST NOT be modified in place."
+    }
+  ]
+}`,
+    note: "Guardrail: Structured LLM output must attach a verbatim quote and validate every target entity type against existing TBox YAML."
+  },
+  slack: {
+    title: "Slack Thread — #arch-billing (2026-12-10)",
+    badge: "Authority: 0.62 (Unstructured Ephemeral)",
+    badgeClass: "bg-[#fffbeb] text-[#b45309] border border-[#fde68a]",
+    raw: `@dana (Staff Eng): Thinking out loud — when we add EUR/GBP settlement next month, maybe we tack \`settlement_fx_rate\` onto \`InvoicePaid\` event directly?
+@marcus: Could work, let's spike it after freeze.`,
+    candidate: `{
+  "extractor": "llm-tbox-constrained@v2",
+  "deterministic": false,
+  "authority_tier": 0.62,
+  "decision_maturity": "brainstorm_proposal",
+  "ttl_days": 21,
+  "proposed_fact": {
+    "target": "evt:InvoicePaid",
+    "change": "add optional property settlement_fx_rate",
+    "promote_to_normative": false
+  }
+}`,
+    note: "Guardrail: Casual Slack brainstorming ('maybe we tack...') is tagged `brainstorm_proposal` with a 21-day TTL and excluded from normative agent contracts until promoted via ADR/PR."
+  }
+};
+
+// ============================================================================
+// TAB 3: COMPONENT B GOVERNANCE QUEUE ITEMS
+// ============================================================================
+const INITIAL_QUEUE = [
+  {
+    id: "q1",
+    kind: "Polysemy / Entity Resolution Guard",
+    badgeClass: "bg-[#fffbeb] text-[#b45309] border-[#fde68a]",
+    title: 'Resolve raw term `"Account"` extracted from `services/billing-api/src/ledger.ts`',
+    detail: 'Embedding similarity to `Identity::Tenant` (alias `"Account"` in legacy CRM) is 0.88, while similarity to `Billing::LedgerAccount` inside `Billing & Ledger` context is 0.94.',
+    recommendation: "Do NOT merge into Identity::Tenant. Bind to Billing::LedgerAccount (scoped to Billing) with explicit `OWNED_BY_TENANT` relation.",
+    status: "pending",
+    actions: [
+      { label: "Bind Scoped to Billing::LedgerAccount (Recommended)", result: "Scoped cleanly — God-Class merge prevented" },
+      { label: "Force Merge into Identity::Tenant", result: "Merged (Warning: Cross-Context Alias Collision!)" }
+    ]
+  },
+  {
+    id: "q2",
+    kind: "Observed Drift vs. ADR-011",
+    badgeClass: "bg-[#fff1f2] text-[#be123c] border-[#fecdd3]",
+    title: "`svc:checkout-worker` direct SQL query on `billing.invoices` (`reconcile.ts:84`)",
+    detail: "Deterministic AST extractor detected a cross-boundary table read forbidden by ADR-011.",
+    recommendation: "Keep as Observed Drift Alert and auto-open refactoring ticket for `@checkout-eng` rather than updating normative schema permissions.",
+    status: "pending",
+    actions: [
+      { label: "Quarantine as Drift & File Ticket (Recommended)", result: "Quarantined — ADR-011 preserved, issue BILL-892 created" },
+      { label: "Grant Exception in TBox", result: "Exception PR opened for @billing-core approval" }
+    ]
+  },
+  {
+    id: "q3",
+    kind: "New TBox Entity Proposal",
+    badgeClass: "bg-[#f0fdfa] text-[#0f766e] border-[#99f6e4]",
+    title: "Promote `Billing::CreditNote` to Canonical TBox v2.5.0",
+    detail: "Referenced in accepted `ADR-014` and implemented in `services/billing-api/src/domain/credit_note.ts`.",
+    recommendation: "Open Git PR adding `Billing::CreditNote` to `ontology/tbox/billing.linkml.yaml`.",
+    status: "pending",
+    actions: [
+      { label: "Generate TBox Git PR", result: "Opened PR #425 against ontology/tbox/billing.linkml.yaml" },
+      { label: "Reject Proposal", result: "Rejected" }
+    ]
+  },
+  {
+    id: "q4",
+    kind: "Expiring Slack Proposal (19/21 days)",
+    badgeClass: "bg-[#f1ede6] text-[#3e4c59] border-[#d6d0c4]",
+    title: "Slack `#arch-billing` proposal: `settlement_fx_rate` on `evt:InvoicePaid`",
+    detail: "Authority 0.62 brainstorm from @dana with no linked ADR or Protobuf PR after 19 days.",
+    recommendation: "Archive from active proposal queue or convert into draft ADR.",
+    status: "pending",
+    actions: [
+      { label: "Archive Stale Brainstorm", result: "Archived — kept out of agent context" },
+      { label: "Convert to Draft ADR Stub", result: "Created docs/adr/016-draft-fx-settlement.md" }
+    ]
+  }
+];
+
+let queueState = JSON.parse(JSON.stringify(INITIAL_QUEUE));
+
+function switchWbTab(id) {
+  document.querySelectorAll(".wb-panel").forEach(p => p.classList.add("hidden"));
+  document.getElementById("wbpanel-" + id).classList.remove("hidden");
+  document.querySelectorAll(".wb-tab").forEach(b => {
+    b.classList.remove("active");
+    b.classList.add("bg-white", "text-[#3e4c59]");
+  });
+  const active = document.getElementById("wbtab-" + id);
+  active.classList.add("active");
+  active.classList.remove("bg-white", "text-[#3e4c59]");
+}
+
+function selectMcpTool(key) {
+  document.querySelectorAll(".tool-pill").forEach(b => {
+    b.classList.remove("selected");
+    b.classList.add("border-[#e7e2d9]");
+  });
+  const btn = document.getElementById("mcp-btn-" + key);
+  btn.classList.add("selected");
+  btn.classList.remove("border-[#e7e2d9]");
+
+  const d = MCP_TOOLS[key];
+  document.getElementById("tokenBudgetStat").textContent = d.tokens;
+  document.getElementById("mcpRequestPre").textContent = d.req;
+  document.getElementById("mcpResponsePre").textContent = d.res;
+  document.getElementById("agentComparisonBox").innerHTML = `
+    <div class="p-3.5 rounded-xl bg-[#fff1f2] border border-[#fecdd3] text-xs space-y-1">
+      <div class="font-bold text-[#be123c] uppercase text-[0.75rem]">Without Ontology MCP (Standard RAG / Grep)</div>
+      <p class="text-[#1f2933] leading-relaxed">${d.withoutPlan}</p>
+    </div>
+    <div class="p-3.5 rounded-xl bg-[#f0fdfa] border border-[#99f6e4] text-xs space-y-1">
+      <div class="font-bold text-[#0f766e] uppercase text-[0.75rem]">With Ontology MCP Tool</div>
+      <p class="text-[#1f2933] leading-relaxed">${d.withPlan}</p>
+    </div>
+  `;
+}
+
+function selectSourceSample(key) {
+  document.querySelectorAll(".src-btn").forEach(b => {
+    b.className = "src-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#faf8f5] border border-[#e7e2d9] text-[#3e4c59]";
+  });
+  document.getElementById("src-btn-" + key).className = "src-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#1f2933] text-white";
+
+  const s = SOURCE_SAMPLES[key];
+  document.getElementById("rawArtifactTitle").textContent = s.title;
+  const badge = document.getElementById("rawAuthorityBadge");
+  badge.textContent = s.badge;
+  badge.className = "text-[0.8125rem] font-bold px-2.5 py-0.5 rounded-full " + s.badgeClass;
+  document.getElementById("rawArtifactPre").textContent = s.raw;
+  document.getElementById("extractedCandidatePre").textContent = s.candidate;
+  document.getElementById("extractorGuardrailNote").textContent = s.note;
+}
+
+function renderGovernanceQueue() {
+  const pendingCount = queueState.filter(q => q.status === "pending").length;
+  document.getElementById("pendingQueueBadge").textContent =
+    pendingCount ? `${pendingCount} Proposals Pending` : "All Proposals Resolved";
+
+  document.getElementById("governanceList").innerHTML = queueState.map((item, idx) => `
+    <div class="card-surface rounded-2xl p-5 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 ${item.status !== 'pending' ? 'opacity-75 bg-[#faf8f5]' : ''}">
+      <div class="space-y-1.5 max-w-3xl">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-[0.75rem] font-bold uppercase px-2 py-0.5 rounded border ${item.badgeClass}">${item.kind}</span>
+          ${item.status !== 'pending' ? `<span class="text-[0.8125rem] font-bold text-[#0f766e]">&#x2713; ${item.resolutionText}</span>` : ''}
+        </div>
+        <h3 class="text-sm sm:text-base font-bold text-[#1f2933]">${item.title}</h3>
+        <p class="text-xs text-[#3e4c59] leading-relaxed">${item.detail}</p>
+        <p class="text-xs text-[#0f766e] font-medium">Governor Recommendation: ${item.recommendation}</p>
+      </div>
+      <div class="flex flex-wrap gap-2 shrink-0">
+        ${item.status === "pending" ? item.actions.map((act, aIdx) => `
+          <button onclick="resolveQueueItem(${idx}, ${aIdx})" class="text-xs px-3 py-2 rounded-xl font-semibold transition-colors ${aIdx === 0 ? 'bg-[#0f766e] text-white hover:bg-[#115e59]' : 'bg-[#faf8f5] border border-[#d6d0c4] text-[#3e4c59] hover:bg-[#f1ede6]'}">
+            ${act.label}
+          </button>
+        `).join("") : `<span class="text-xs px-3 py-1.5 rounded-lg bg-[#f0fdfa] border border-[#99f6e4] text-[#0f766e] font-semibold">Resolved</span>`}
+      </div>
+    </div>
+  `).join("");
+}
+
+function resolveQueueItem(idx, actionIdx) {
+  queueState[idx].status = "resolved";
+  queueState[idx].resolutionText = queueState[idx].actions[actionIdx].result;
+  renderGovernanceQueue();
+}
+
+function resetGovernanceQueue() {
+  queueState = JSON.parse(JSON.stringify(INITIAL_QUEUE));
+  renderGovernanceQueue();
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  selectMcpTool("slice");
+  selectSourceSample("ast");
+  renderGovernanceQueue();
+});
+</script>
+<script src="../feedback-widget.js"></script>
+</body>
+</html>

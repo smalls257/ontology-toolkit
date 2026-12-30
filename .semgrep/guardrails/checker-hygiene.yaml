@@ -1,0 +1,21 @@
+# ONT-GUARD-R001 — Checkers anchor to explicit root, never current working directory.
+#
+# Violation prevented: Silent Fallback (Sensor). A checker resolving paths from
+# `os.getcwd()` or `Path.cwd()` scans an empty set when invoked from another
+# directory and exits 0 vacuously. Anchor to `--root`, `Path(__file__)`, or
+# `git rev-parse --show-toplevel`.
+rules:
+  - id: ONT-GUARD-R001
+    pattern-either:
+      - pattern: os.getcwd()
+      - pattern: Path.cwd()
+      - pattern: pathlib.Path.cwd()
+    paths:
+      include:
+        - "/scripts/"
+    message: >-
+      ONT-GUARD-R001: never resolve checker roots from cwd (`os.getcwd()` /
+      `Path.cwd()`). Accept `--root` defaulting to `git rev-parse --show-toplevel`
+      or anchor via `Path(__file__).resolve()`.
+    languages: [python]
+    severity: ERROR

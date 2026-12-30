@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ontology Explorer (Alt B) — Vertex Constellation &amp; Path Tracer</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body {
+    background-color: #070b14;
+    color: #e2e8f0;
+    font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    overflow: hidden;
+  }
+  .canvas-grid {
+    background-color: #070b14;
+    background-image:
+      radial-gradient(circle at 18% 22%, rgba(15, 118, 110, 0.14), transparent 38%),
+      radial-gradient(circle at 82% 74%, rgba(59, 130, 246, 0.11), transparent 40%),
+      radial-gradient(rgba(148, 163, 184, 0.14) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 26px 26px;
+  }
+  .glass-panel {
+    background: rgba(15, 23, 42, 0.84);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(148, 163, 184, 0.18);
+  }
+  .mode-btn.active {
+    background: linear-gradient(135deg, #0d9488, #0f766e);
+    color: #ffffff;
+    border-color: #2dd4bf;
+    box-shadow: 0 0 18px rgba(45, 212, 191, 0.28);
+  }
+  @keyframes flowDash {
+    to { stroke-dashoffset: -28; }
+  }
+  .edge-flow {
+    stroke-dasharray: 8 6;
+    animation: flowDash 0.85s linear infinite;
+  }
+  @keyframes driftPulse {
+    0%, 100% { stroke-opacity: 0.95; filter: drop-shadow(0 0 6px rgba(244, 63, 94, 0.8)); }
+    50% { stroke-opacity: 0.45; filter: drop-shadow(0 0 14px rgba(244, 63, 94, 1)); }
+  }
+  .edge-drift {
+    stroke-dasharray: 7 5;
+    animation: flowDash 0.65s linear infinite, driftPulse 1.8s ease-in-out infinite;
+  }
+  .svg-node {
+    cursor: grab;
+    transition: opacity 0.22s ease;
+  }
+  .svg-node:active {
+    cursor: grabbing;
+  }
+  .edge-group {
+    transition: opacity 0.22s ease;
+  }
+</style>
+</head>
+<body class="antialiased h-screen w-screen flex flex-col select-none">
+
+<!-- Top Suite Navigation -->
+<div class="bg-[#0f172a] text-[#cbd5e1] text-xs border-b border-slate-800 z-40 shrink-0">
+  <div class="max-w-[96rem] mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-2">
+      <span class="px-2 py-0.5 rounded bg-[#0d9488] text-white font-bold tracking-wide uppercase text-[0.75rem]">Explorer Alt B</span>
+      <span class="text-slate-400">Palantir Vertex / Neo4j Bloom Style — Full-Canvas Relationship Graph</span>
+    </div>
+    <div class="flex flex-wrap items-center gap-3.5">
+      <a href="../index.html" class="text-slate-300 hover:text-white transition-colors">Hub</a>
+      <a href="user-journeys.html" class="text-slate-300 hover:text-white transition-colors">0. Journeys</a>
+      <a href="ontology-visualizer.html" class="text-slate-300 hover:text-white transition-colors">1A. Card Lenses</a>
+      <a href="ontology-explorer-constellation.html" class="text-[#5eead4] font-bold">1B. Constellation Canvas</a>
+      <a href="ontology-explorer-blueprint.html" class="text-amber-300 hover:text-amber-200 font-semibold transition-colors">1C. Metro &amp; Semantic Zoom &rarr;</a>
+      <a href="mcp-workbench.html" class="text-slate-300 hover:text-white transition-colors">2. MCP Workbench</a>
+    </div>
+  </div>
+</div>
+
+<!-- Main Interactive Full-Viewport Stage -->
+<div class="relative flex-1 w-full overflow-hidden canvas-grid" id="stageWrapper">
+
+  <!-- Floating Top HUD Bar: Perspectives, Path Tracer & Search -->
+  <div class="absolute top-3.5 left-3.5 right-3.5 z-30 flex flex-wrap items-center justify-between gap-3 pointer-events-none">
+    <!-- Left: Brand + Perspective Switcher -->
+    <div class="glass-panel rounded-2xl px-3.5 py-2.5 shadow-2xl flex flex-wrap items-center gap-2 pointer-events-auto">
+      <div class="pr-2 border-r border-slate-700/80">
+        <div class="text-xs font-bold text-white tracking-tight flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-teal-400 shadow-[0_0_10px_#2dd4bf]"></span>
+          Constellation Explorer
+        </div>
+        <div class="text-[0.72rem] text-slate-400">Drag nodes &bull; Scroll zoom &bull; Shift+Click for path</div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-1.5 text-xs">
+        <button onclick="setPerspective('territories')" id="persp-territories" class="mode-btn active px-3 py-1.5 rounded-xl border border-slate-700 font-semibold transition-all">
+          Domain Territories
+        </button>
+        <button onclick="setPerspective('cockpit')" id="persp-cockpit" class="mode-btn px-3 py-1.5 rounded-xl border border-slate-700 bg-slate-900/70 text-slate-300 hover:text-white font-semibold transition-all">
+          Dark-Cockpit Health
+        </button>
+        <button onclick="setPerspective('blast')" id="persp-blast" class="mode-btn px-3 py-1.5 rounded-xl border border-slate-700 bg-slate-900/70 text-slate-300 hover:text-white font-semibold transition-all">
+          Blast-Radius Wave
+        </button>
+        <button onclick="setPerspective('pathfinder')" id="persp-pathfinder" class="mode-btn px-3 py-1.5 rounded-xl border border-slate-700 bg-slate-900/70 text-slate-300 hover:text-white font-semibold transition-all">
+          A &rarr; B Path Tracer
+        </button>
+      </div>
+    </div>
+
+    <!-- Right: Search + Canvas Controls -->
+    <div class="glass-panel rounded-2xl px-3 py-2 shadow-2xl flex items-center gap-2 pointer-events-auto">
+      <input id="quickFind" type="text" oninput="onSearchInput(this.value)" placeholder="Spotlight concept or verb..." class="w-44 sm:w-56 bg-slate-900/90 text-xs text-white placeholder-slate-400 px-3 py-1.5 rounded-xl border border-slate-700 focus:outline-none focus:border-teal-400">
+      <button onclick="resetView()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 font-semibold border border-slate-700" title="Fit &amp; Reset Layout">
+        Reset Layout
+      </button>
+    </div>
+  </div>
+
+  <!-- Path-Finder Banner (Visible in Pathfinder Mode or Shift+Click) -->
+  <div id="pathBanner" class="hidden absolute top-20 left-1/2 -translate-x-1/2 z-30 glass-panel rounded-2xl px-5 py-3 shadow-2xl border-teal-500/50 max-w-3xl w-[92%] pointer-events-auto">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <span class="px-2 py-0.5 rounded bg-teal-500/20 text-teal-300 font-bold uppercase text-[0.72rem]">Shortest Causal Chain</span>
+        <select id="pathStartSel" onchange="runPathTracer()" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-white font-semibold"></select>
+        <span class="text-teal-400 font-bold">&rarr;</span>
+        <select id="pathEndSel" onchange="runPathTracer()" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-white font-semibold"></select>
+      </div>
+      <button onclick="swapPathEndpoints()" class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">Swap &harr;</button>
+    </div>
+    <div id="pathSentence" class="mt-2 text-xs text-slate-200 leading-relaxed font-medium"></div>
+  </div>
+
+  <!-- Full-Screen Interactive SVG Graph -->
+  <svg id="graphSvg" class="w-full h-full cursor-grab active:cursor-grabbing">
+    <defs>
+      <filter id="glow-teal" x="-30%" y="-30%" width="160%" height="160%">
+        <feGaussianBlur stdDeviation="5" result="blur" />
+        <feComposite in="SourceGraphic" in2="blur" operator="over" />
+      </filter>
+      <filter id="glow-red" x="-40%" y="-40%" width="180%" height="180%">
+        <feGaussianBlur stdDeviation="6" result="blur" />
+        <feComposite in="SourceGraphic" in2="blur" operator="over" />
+      </filter>
+      <marker id="arr-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#64748b" />
+      </marker>
+      <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#2dd4bf" />
+      </marker>
+      <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#fbbf24" />
+      </marker>
+      <marker id="arr-indigo" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#818cf8" />
+      </marker>
+      <marker id="arr-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#fb7185" />
+      </marker>
+    </defs>
+
+    <g id="viewportG">
+      <g id="hullsLayer"></g>
+      <g id="edgesLayer"></g>
+      <g id="particlesLayer"></g>
+      <g id="nodesLayer"></g>
+    </g>
+  </svg>
+
+  <!-- Bottom-Left Visual Legend (Shape + Line Semantics) -->
+  <div class="absolute bottom-4 left-4 z-30 glass-panel rounded-2xl px-4 py-3 shadow-xl pointer-events-auto hidden md:block">
+    <div class="text-[0.72rem] font-bold uppercase tracking-wider text-slate-400 mb-2">Visual Grammar (Shape = Role, Track = Relationship)</div>
+    <div class="flex flex-wrap items-center gap-4 text-xs text-slate-200">
+      <span class="flex items-center gap-1.5"><span class="w-4 h-3 rounded-full bg-teal-500/30 border-2 border-teal-400 inline-block"></span> Entity + State Dots</span>
+      <span class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 rotate-45 rounded-[2px] bg-amber-500/30 border-2 border-amber-400 inline-block"></span> Async Event</span>
+      <span class="flex items-center gap-1.5"><span class="w-4 h-3 rounded-[3px] bg-sky-500/30 border-2 border-sky-400 inline-block"></span> Service</span>
+      <span class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded-t-full bg-indigo-500/30 border-2 border-indigo-400 inline-block"></span> Governing ADR</span>
+      <span class="flex items-center gap-1.5 text-rose-400 font-semibold"><span class="w-5 h-0.5 bg-rose-500 inline-block"></span> Illegal Drift</span>
+    </div>
+  </div>
+
+  <!-- Right Floating Glass Inspector (Details-on-Demand, Never Blocks Canvas) -->
+  <aside id="inspectorDrawer" class="absolute top-20 right-4 bottom-20 w-80 sm:w-96 z-30 glass-panel rounded-2xl p-4 shadow-2xl overflow-y-auto space-y-3.5 pointer-events-auto">
+  </aside>
+
+</div>
+
+<script>
+// ============================================================================
+// CONSTELLATION ONTOLOGY DATA (SPATIALLY PINNED BY BOUNDED CONTEXT)
+// ============================================================================
+const TERRITORIES = [
+  { id: "identity", label: "IDENTITY & TENANCY", owner: "@identity-platform", cx: 230, cy: 235, rx: 185, ry: 155, color: "#38bdf8" },
+  { id: "checkout", label: "CHECKOUT & ORDERS", owner: "@checkout-eng", cx: 615, cy: 215, rx: 210, ry: 165, color: "#a78bfa" },
+  { id: "billing", label: "BILLING & LEDGER", owner: "@billing-core", cx: 650, cy: 545, rx: 255, ry: 185, color: "#2dd4bf" },
+  { id: "platform", label: "PLATFORM & MESSAGING", owner: "@platform-infra", cx: 245, cy: 555, rx: 190, ry: 145, color: "#fbbf24" }
+];
+
+const INITIAL_NODES = [
+  {
+    id: "ent_tenant", label: "Tenant", scoped: "Identity::Tenant", kind: "Entity", context: "identity",
+    x: 245, y: 285, owner: "@identity-platform", states: ["prov", "active", "susp"],
+    aliases: ["Org", "CustomerOrg"], actions: ["suspend_tenant()"],
+    health: "clean", summary: "Canonical paying B2B organization propagated in all JWT claims via tenant_id.",
+    invariants: ["UUIDv7 immutable key (ADR-002)", "Disjoint from Billing::LedgerAccount ('Account')"]
+  },
+  {
+    id: "svc_identity", label: "identity-api", scoped: "svc:identity-api", kind: "Service", context: "identity",
+    x: 195, y: 155, owner: "@identity-platform", states: [],
+    aliases: ["AuthSvc"], actions: ["GET /v1/tenants/{id}"],
+    health: "clean", summary: "Tier-0 identity provider and sole writer to identity.tenants Postgres table.",
+    invariants: ["Zero outbound calls to Checkout or Billing"]
+  },
+  {
+    id: "ent_order", label: "Order", scoped: "Checkout::Order", kind: "Entity", context: "checkout",
+    x: 560, y: 265, owner: "@checkout-eng", states: ["cart", "pending", "confirmed", "canceled"],
+    aliases: ["CartCheckout"], actions: ["confirm_checkout()", "cancel_order()"],
+    health: "clean", summary: "Commercial buyer intent & fulfillment state prior to financial ledger settlement.",
+    invariants: ["Line items immutable after PaymentAuthorized fires"]
+  },
+  {
+    id: "svc_checkout", label: "checkout-worker", scoped: "svc:checkout-worker", kind: "Service", context: "checkout",
+    x: 510, y: 135, owner: "@checkout-eng", states: [],
+    aliases: ["OrderWorker"], actions: ["reconcile_stalled_orders()"],
+    health: "drift", summary: "Background checkout fulfillment & reconciliation worker. Currently holds an unauthorized SQL query into billing.invoices!",
+    invariants: ["VIOLATION: Direct SQL SELECT against billing.invoices at reconcile.ts:84"]
+  },
+  {
+    id: "evt_payment_auth", label: "PaymentAuthorized", scoped: "evt:PaymentAuthorized", kind: "Event", context: "checkout",
+    x: 735, y: 235, owner: "@checkout-eng", states: [],
+    aliases: ["checkout.payment.authorized.v1"], actions: [],
+    health: "clean", summary: "At-least-once Kafka event bridging confirmed Checkout orders to Billing invoice issuance.",
+    invariants: ["Idempotency key: order_id + capture_attempt"]
+  },
+  {
+    id: "svc_billing", label: "billing-api", scoped: "svc:billing-api", kind: "Service", context: "billing",
+    x: 740, y: 440, owner: "@billing-core", states: [],
+    aliases: ["BillingSvc", "invoice-service"], actions: ["POST /v2/invoices/{id}/void", "POST /v2/refunds"],
+    health: "warning", summary: "Sole legal owner and mutator of Billing::Invoice, CreditNote, and LedgerAccount.",
+    invariants: ["OpenAPI /v2/refunds has minor alias drift ('account_id' vs 'tenant_id')"]
+  },
+  {
+    id: "ent_invoice", label: "Invoice", scoped: "Billing::Invoice", kind: "Entity", context: "billing",
+    x: 585, y: 545, owner: "@billing-core", states: ["draft", "issued", "paid", "void"],
+    aliases: ["Bill", "TaxInvoice"], actions: ["issue_invoice()", "record_settlement()", "void_invoice()"],
+    health: "clean", summary: "Immutable legal & tax receivable record owed by a Tenant. Adjustments require CreditNote.",
+    invariants: ["total_cents immutable once issued (ADR-014)", "Sole DB accessor: svc:billing-api (ADR-011)"]
+  },
+  {
+    id: "ent_credit_note", label: "CreditNote", scoped: "Billing::CreditNote", kind: "Entity", context: "billing",
+    x: 790, y: 625, owner: "@billing-core", states: ["draft", "applied"],
+    aliases: ["RefundMemo"], actions: ["apply_credit()"],
+    health: "clean", summary: "Compensating financial adjustment applied against an already-issued Invoice.",
+    invariants: ["Must reference 1 issued/paid Billing::Invoice"]
+  },
+  {
+    id: "adr_011", label: "ADR-011", scoped: "ADR-011: DB Isolation", kind: "ADR", context: "billing",
+    x: 505, y: 665, owner: "@billing-core", states: [],
+    aliases: ["SOX Ledger Isolation"], actions: [],
+    health: "clean", summary: "Forbids any service outside Billing from holding credentials or SQL queries targeting billing.* tables.",
+    invariants: ["Superseded ADR-004 (Shared Monolith DB)"]
+  },
+  {
+    id: "evt_invoice_paid", label: "InvoicePaid", scoped: "evt:InvoicePaid", kind: "Event", context: "platform",
+    x: 355, y: 545, owner: "@billing-core", states: [],
+    aliases: ["billing.invoice.paid.v1"], actions: [],
+    health: "warning", summary: "Emitted upon ledger settlement to trigger PDF receipts and entitlement unlocks.",
+    invariants: ["Pending 19d Slack proposal: add optional settlement_fx_rate"]
+  },
+  {
+    id: "svc_notify", label: "receipt-notifier", scoped: "svc:receipt-notifier", kind: "Service", context: "platform",
+    x: 165, y: 565, owner: "@platform-infra", states: [],
+    aliases: ["ReceiptMailer"], actions: ["send_pdf_receipt()"],
+    health: "clean", summary: "Consumes InvoicePaid, looks up Tenant billing contacts from identity-api, and sends tax PDF.",
+    invariants: ["Idempotent per invoice_id"]
+  }
+];
+
+const LINKS = [
+  { id: "e1", from: "svc_identity", to: "ent_tenant", verb: "OWNS & PERSISTS", detail: "postgres://identity.tenants", kind: "owns" },
+  { id: "e2", from: "ent_tenant", to: "ent_order", verb: "PLACES (1:N)", detail: "FK: tenant_id (UUIDv7)", kind: "domain" },
+  { id: "e3", from: "ent_tenant", to: "ent_invoice", verb: "BILLED ON (1:N)", detail: "FK: tenant_id", kind: "domain" },
+  { id: "e4", from: "svc_checkout", to: "ent_order", verb: "ORCHESTRATES", detail: "State transitions & retries", kind: "owns" },
+  { id: "e5", from: "ent_order", to: "evt_payment_auth", verb: "EMITS", detail: "On confirm_checkout()", kind: "event" },
+  { id: "e6", from: "evt_payment_auth", to: "svc_billing", verb: "TRIGGERS", detail: "Kafka consumer group: billing", kind: "event" },
+  { id: "e7", from: "svc_billing", to: "ent_invoice", verb: "OWNS & MUTATES", detail: "3 bound Action Contracts", kind: "owns" },
+  { id: "e8", from: "ent_credit_note", to: "ent_invoice", verb: "ADJUSTS (N:1)", detail: "Compensates immutable total", kind: "domain" },
+  { id: "e9", from: "adr_011", to: "ent_invoice", verb: "ENCAPSULATES DB", detail: "Forbids non-billing SQL", kind: "adr" },
+  { id: "e10", from: "ent_invoice", to: "evt_invoice_paid", verb: "EMITS", detail: "On record_settlement()", kind: "event" },
+  { id: "e11", from: "evt_invoice_paid", to: "svc_notify", verb: "TRIGGERS", detail: "Async PDF generation", kind: "event" },
+  { id: "e12", from: "svc_notify", to: "svc_identity", verb: "READS CONTACT", detail: "GET /v1/tenants/{id}", kind: "domain" },
+  { id: "e13", from: "svc_checkout", to: "ent_invoice", verb: "ILLEGAL SQL READ", detail: "reconcile.ts:84 violates ADR-011!", kind: "drift" }
+];
+
+let nodes = JSON.parse(JSON.stringify(INITIAL_NODES));
+let perspective = "territories"; // territories | cockpit | blast | pathfinder
+let selectedNodeId = "ent_invoice";
+let hoveredNodeId = null;
+let hoveredEdgeId = null;
+let searchQuery = "";
+let pathStartId = "ent_tenant";
+let pathEndId = "svc_notify";
+let activePathNodes = new Set();
+let activePathEdges = new Set();
+
+// Pan & Zoom state
+let panX = 30;
+let panY = 20;
+let scale = 1.0;
+let isPanning = false;
+let panStart = { x: 0, y: 0 };
+let draggingNode = null;
+let dragOffset = { x: 0, y: 0 };
+
+function getNode(id) {
+  return nodes.find(n => n.id === id);
+}
+
+// ============================================================================
+// SHORTEST CAUSAL PATH FINDER (BFS OVER DIRECTED + UNDIRECTED FALLBACK)
+// ============================================================================
+function computeShortestPath(startId, endId) {
+  if (startId === endId) return { nodeSet: new Set([startId]), edgeSet: new Set(), steps: [] };
+  // Try directed first, then undirected if no strictly directed path exists
+  for (const directed of [true, false]) {
+    const queue = [[startId, [], []]];
+    const visited = new Set([startId]);
+    while (queue.length) {
+      const [curr, nPath, ePath] = queue.shift();
+      const fullNodes = [...nPath, curr];
+      if (curr === endId) {
+        return {
+          nodeSet: new Set(fullNodes),
+          edgeSet: new Set(ePath.map(e => e.id)),
+          steps: ePath
+        };
+      }
+      for (const link of LINKS) {
+        let next = null;
+        let dir = "forward";
+        if (link.from === curr) { next = link.to; dir = "forward"; }
+        else if (!directed && link.to === curr) { next = link.from; dir = "reverse"; }
+        if (next && !visited.has(next)) {
+          visited.add(next);
+          queue.push([next, fullNodes, [...ePath, { ...link, dir }]]);
+        }
+      }
+    }
+  }
+  return { nodeSet: new Set([startId, endId]), edgeSet: new Set(), steps: [] };
+}
+
+function populatePathSelectors() {
+  const s1 = document.getElementById("pathStartSel");
+  const s2 = document.getElementById("pathEndSel");
+  const opts = nodes.map(n => `<option value="${n.id}">${n.scoped}</option>`).join("");
+  s1.innerHTML = opts;
+  s2.innerHTML = opts;
+  s1.value = pathStartId;
+  s2.value = pathEndId;
+}
+
+function swapPathEndpoints() {
+  const tmp = pathStartId;
+  pathStartId = pathEndId;
+  pathEndId = tmp;
+  document.getElementById("pathStartSel").value = pathStartId;
+  document.getElementById("pathEndSel").value = pathEndId;
+  runPathTracer();
+}
+
+function runPathTracer() {
+  pathStartId = document.getElementById("pathStartSel").value;
+  pathEndId = document.getElementById("pathEndSel").value;
+  const res = computeShortestPath(pathStartId, pathEndId);
+  activePathNodes = res.nodeSet;
+  activePathEdges = res.edgeSet;
+
+  const sentenceEl = document.getElementById("pathSentence");
+  if (!res.steps.length) {
+    sentenceEl.innerHTML = `<span class="text-amber-300">Same node selected — pick two distinct concepts to trace their relationship chain.</span>`;
+  } else {
+    const chainHtml = res.steps.map((st, idx) => {
+      const a = getNode(st.dir === "forward" ? st.from : st.to);
+      const b = getNode(st.dir === "forward" ? st.to : st.from);
+      const arrow = st.dir === "forward" ? `&mdash;<span class="px-1.5 py-0.5 rounded bg-teal-500/20 text-teal-300 font-mono text-[0.72rem]">${st.verb}</span>&rarr;` : `&larr;<span class="px-1.5 py-0.5 rounded bg-slate-700 text-slate-300 font-mono text-[0.72rem]">${st.verb}</span>&mdash;`;
+      return `${idx === 0 ? `<strong class="text-white">${a.label}</strong> ` : ""}${arrow} <strong class="text-white">${b.label}</strong>`;
+    }).join(" ");
+    sentenceEl.innerHTML = chainHtml;
+  }
+  renderGraph();
+}
+
+// ============================================================================
+// PERSPECTIVES & BLAST RADIUS
+// ============================================================================
+function setPerspective(mode) {
+  perspective = mode;
+  document.querySelectorAll(".mode-btn").forEach(b => {
+    b.classList.remove("active");
+    b.classList.add("bg-slate-900/70", "text-slate-300");
+  });
+  const btn = document.getElementById("persp-" + mode);
+  btn.classList.add("active");
+  btn.classList.remove("bg-slate-900/70", "text-slate-300");
+
+  document.body.setAttribute("data-fb-view-key", "constellation_" + mode);
+  document.body.setAttribute("data-fb-view-label", "Alt B Constellation → " + btn.textContent.trim());
+
+  const banner = document.getElementById("pathBanner");
+  if (mode === "pathfinder") {
+    banner.classList.remove("hidden");
+    runPathTracer();
+  } else {
+    banner.classList.add("hidden");
+    renderGraph();
+  }
+  renderInspector();
+}
+
+function computeBlastSets(originId) {
+  const hop1 = new Set();
+  const hop2 = new Set();
+  const blastEdges = new Set();
+  LINKS.forEach(e => {
+    if (e.from === originId) { hop1.add(e.to); blastEdges.add(e.id); }
+    if (e.to === originId && e.kind !== "adr") { hop1.add(e.from); blastEdges.add(e.id); }
+  });
+  hop1.forEach(h1 => {
+    LINKS.forEach(e => {
+      if (e.from === h1 && e.to !== originId && !hop1.has(e.to)) {
+        hop2.add(e.to);
+        blastEdges.add(e.id);
+      }
+    });
+  });
+  return { hop1, hop2, blastEdges };
+}
+
+// ============================================================================
+// SVG GRAPH RENDERER
+// ============================================================================
+function renderGraph() {
+  const vp = document.getElementById("viewportG");
+  vp.setAttribute("transform", `translate(${panX}, ${panY}) scale(${scale})`);
+
+  // 1. Territory Hulls
+  const hullsG = document.getElementById("hullsLayer");
+  if (perspective === "cockpit") {
+    hullsG.innerHTML = TERRITORIES.map(t => `
+      <g>
+        <ellipse cx="${t.cx}" cy="${t.cy}" rx="${t.rx}" ry="${t.ry}" fill="rgba(15,23,42,0.28)" stroke="rgba(100,116,139,0.22)" stroke-width="1.5" stroke-dasharray="6 6"/>
+        <text x="${t.cx}" y="${t.cy - t.ry + 24}" text-anchor="middle" fill="rgba(148,163,184,0.45)" font-size="11" font-weight="700" letter-spacing="1.5">${t.label}</text>
+      </g>
+    `).join("");
+  } else {
+    hullsG.innerHTML = TERRITORIES.map(t => `
+      <g>
+        <ellipse cx="${t.cx}" cy="${t.cy}" rx="${t.rx}" ry="${t.ry}" fill="${t.color}" fill-opacity="0.06" stroke="${t.color}" stroke-opacity="0.28" stroke-width="1.5" stroke-dasharray="8 6"/>
+        <text x="${t.cx}" y="${t.cy - t.ry + 24}" text-anchor="middle" fill="${t.color}" fill-opacity="0.85" font-size="11" font-weight="800" letter-spacing="1.5">${t.label}</text>
+      </g>
+    `).join("");
+  }
+
+  // Determine active spotlight sets
+  let focusSet = null;
+  let focusEdges = null;
+  let blastInfo = null;
+
+  if (perspective === "pathfinder") {
+    focusSet = activePathNodes;
+    focusEdges = activePathEdges;
+  } else if (perspective === "blast" && selectedNodeId) {
+    blastInfo = computeBlastSets(selectedNodeId);
+    focusSet = new Set([selectedNodeId, ...blastInfo.hop1, ...blastInfo.hop2]);
+    focusEdges = blastInfo.blastEdges;
+  } else if (hoveredNodeId) {
+    focusSet = new Set([hoveredNodeId]);
+    focusEdges = new Set();
+    LINKS.forEach(e => {
+      if (e.from === hoveredNodeId || e.to === hoveredNodeId) {
+        focusSet.add(e.from);
+        focusSet.add(e.to);
+        focusEdges.add(e.id);
+      }
+    });
+  } else if (searchQuery) {
+    focusSet = new Set();
+    focusEdges = new Set();
+    nodes.forEach(n => {
+      if (n.scoped.toLowerCase().includes(searchQuery) || n.summary.toLowerCase().includes(searchQuery) || n.aliases.some(a => a.toLowerCase().includes(searchQuery))) {
+        focusSet.add(n.id);
+      }
+    });
+    LINKS.forEach(e => {
+      if (e.verb.toLowerCase().includes(searchQuery) || (focusSet.has(e.from) && focusSet.has(e.to))) {
+        focusEdges.add(e.id);
+        focusSet.add(e.from);
+        focusSet.add(e.to);
+      }
+    });
+  }
+
+  // 2. Edges + Mid-Edge Verb Pills + Animated Event Particles
+  const edgesG = document.getElementById("edgesLayer");
+  const particlesG = document.getElementById("particlesLayer");
+  let edgesHtml = "";
+  let particlesHtml = "";
+
+  LINKS.forEach(e => {
+    const n1 = getNode(e.from);
+    const n2 = getNode(e.to);
+    if (!n1 || !n2) return;
+
+    const dx = n2.x - n1.x;
+    const dy = n2.y - n1.y;
+    const dist = Math.hypot(dx, dy) || 1;
+    // Slight curve offset so bidirectional/parallel paths separate cleanly
+    const nx = -dy / dist;
+    const ny = dx / dist;
+    const curveOffset = e.kind === "drift" ? -42 : 22;
+    const cx = (n1.x + n2.x) / 2 + nx * curveOffset;
+    const cy = (n1.y + n2.y) / 2 + ny * curveOffset;
+
+    // Trim endpoint slightly so arrowhead sits cleanly at node border
+    const padEnd = 46;
+    const tx = n2.x - (dx / dist) * padEnd;
+    const ty = n2.y - (dy / dist) * padEnd;
+    const sx = n1.x + (dx / dist) * 36;
+    const sy = n1.y + (dy / dist) * 36;
+
+    const pathD = `M ${sx} ${sy} Q ${cx} ${cy} ${tx} ${ty}`;
+    // Quadratic bezier midpoint (t=0.5)
+    const mx = 0.25 * sx + 0.5 * cx + 0.25 * tx;
+    const my = 0.25 * sy + 0.5 * cy + 0.25 * ty;
+
+    let stroke = "#475569";
+    let marker = "url(#arr-slate)";
+    let width = 2;
+    let cls = "";
+    let pillBg = "#0f172a";
+    let pillBorder = "#334155";
+    let pillText = "#cbd5e1";
+
+    if (e.kind === "drift") {
+      stroke = "#fb7185";
+      marker = "url(#arr-red)";
+      width = 3;
+      cls = "edge-drift";
+      pillBg = "#4c0519";
+      pillBorder = "#fb7185";
+      pillText = "#fecdd3";
+    } else if (e.kind === "event") {
+      stroke = "#fbbf24";
+      marker = "url(#arr-amber)";
+      width = 2.2;
+      cls = "edge-flow";
+      pillBg = "#451a03";
+      pillBorder = "#f59e0b";
+      pillText = "#fde68a";
+    } else if (e.kind === "owns") {
+      stroke = "#2dd4bf";
+      marker = "url(#arr-teal)";
+      width = 2.2;
+      pillBg = "#042f2e";
+      pillBorder = "#14b8a6";
+      pillText = "#99f6e4";
+    } else if (e.kind === "adr") {
+      stroke = "#818cf8";
+      marker = "url(#arr-indigo)";
+      width = 1.8;
+      pillBg = "#1e1b4b";
+      pillBorder = "#6366f1";
+      pillText = "#c7d2fe";
+    }
+
+    // Dark-Cockpit overrides: mute everything healthy, spotlight drift & warnings
+    let opacity = 1;
+    if (perspective === "cockpit") {
+      if (e.kind !== "drift") {
+        stroke = "#334155";
+        marker = "url(#arr-slate)";
+        pillBg = "#0f172a";
+        pillBorder = "#1e293b";
+        pillText = "#64748b";
+        cls = "";
+        opacity = 0.42;
+      }
+    }
+
+    if (focusEdges) {
+      if (focusEdges.has(e.id)) {
+        opacity = 1;
+        width = Math.max(width, 3);
+        if (perspective === "pathfinder" || perspective === "blast") {
+          cls = e.kind === "drift" ? "edge-drift" : "edge-flow";
+        }
+      } else {
+        opacity = 0.13;
+      }
+    }
+
+    const isHoveredEdge = hoveredEdgeId === e.id;
+    const labelStr = isHoveredEdge ? `${e.verb} · ${e.detail}` : e.verb;
+    const pillW = Math.max(82, labelStr.length * 6.8 + 16);
+
+    edgesHtml += `
+      <g class="edge-group cursor-pointer" style="opacity:${opacity}"
+         onmouseenter="onEdgeHover('${e.id}')" onmouseleave="onEdgeHover(null)"
+         onclick="onEdgeClick('${e.id}')">
+        <path id="path-${e.id}" d="${pathD}" fill="none" stroke="${stroke}" stroke-width="${isHoveredEdge ? width + 1.4 : width}" marker-end="${marker}" class="${cls}" />
+        <rect x="${mx - pillW / 2}" y="${my - 11}" width="${pillW}" height="22" rx="11" fill="${pillBg}" stroke="${pillBorder}" stroke-width="1.2" />
+        <text x="${mx}" y="${my + 4}" text-anchor="middle" fill="${pillText}" font-size="10.5" font-weight="700" font-family="ui-monospace, SFMono-Regular, monospace">${escapeXml(labelStr)}</text>
+      </g>
+    `;
+
+    // Animated glowing signal particles on active/event edges
+    const showParticle = (e.kind === "event" && perspective !== "cockpit") || (focusEdges && focusEdges.has(e.id));
+    if (showParticle && opacity > 0.5) {
+      const pColor = e.kind === "drift" ? "#fb7185" : (e.kind === "event" ? "#fbbf24" : "#2dd4bf");
+      particlesHtml += `
+        <circle r="4" fill="${pColor}" filter="url(#glow-teal)">
+          <animateMotion dur="${e.kind === 'drift' ? '1.3s' : '2.2s'}" repeatCount="indefinite" path="${pathD}" />
+        </circle>
+      `;
+    }
+  });
+
+  edgesG.innerHTML = edgesHtml;
+  particlesG.innerHTML = particlesHtml;
+
+  // 3. Distinct Semantic Silhouette Nodes
+  const nodesG = document.getElementById("nodesLayer");
+  nodesG.innerHTML = nodes.map(n => {
+    let opacity = 1;
+    if (focusSet && !focusSet.has(n.id)) opacity = 0.16;
+
+    const isSelected = n.id === selectedNodeId;
+    let ringColor = "#2dd4bf";
+    let fillBg = "#0f172a";
+    let badgeText = n.kind.toUpperCase();
+
+    if (n.kind === "Entity") { ringColor = "#2dd4bf"; fillBg = "#062828"; }
+    else if (n.kind === "Service") { ringColor = "#38bdf8"; fillBg = "#0c1e35"; }
+    else if (n.kind === "Event") { ringColor = "#fbbf24"; fillBg = "#2e1a05"; }
+    else if (n.kind === "ADR") { ringColor = "#818cf8"; fillBg = "#1a1744"; }
+
+    // Dark-Cockpit mode: calm slate unless drift/warning
+    if (perspective === "cockpit") {
+      if (n.health === "drift") {
+        ringColor = "#fb7185";
+        fillBg = "#4c0519";
+      } else if (n.health === "warning") {
+        ringColor = "#fbbf24";
+        fillBg = "#3b1d06";
+      } else {
+        ringColor = "#475569";
+        fillBg = "#0f172a";
+        opacity = focusSet ? opacity : 0.52;
+      }
+    }
+
+    // Blast-Radius Wave coloring
+    if (perspective === "blast" && blastInfo) {
+      if (n.id === selectedNodeId) { ringColor = "#fb7185"; fillBg = "#4c0519"; badgeText = "BLAST ORIGIN"; }
+      else if (blastInfo.hop1.has(n.id)) { ringColor = "#f43f5e"; fillBg = "#3b0a18"; badgeText = "1-HOP BREAK"; }
+      else if (blastInfo.hop2.has(n.id)) { ringColor = "#f59e0b"; fillBg = "#3b1d06"; badgeText = "2-HOP IMPACT"; }
+    }
+
+    const filterAttr = (isSelected || n.health === "drift")
+      ? (n.health === "drift" ? 'filter="url(#glow-red)"' : 'filter="url(#glow-teal)"')
+      : "";
+
+    let shapeSvg = "";
+    if (n.kind === "Entity") {
+      // Rounded Stadium Capsule + Live State Machine Mini-Dots + Action Verb Count
+      const dots = n.states.map((st, idx) => {
+        const startX = -((n.states.length - 1) * 14) / 2;
+        return `<circle cx="${startX + idx * 14}" cy="22" r="3.6" fill="${idx === 1 ? '#2dd4bf' : '#475569'}" stroke="#0f172a" stroke-width="1"/>`;
+      }).join("");
+      shapeSvg = `
+        <rect x="-74" y="-32" width="148" height="66" rx="26" fill="${fillBg}" stroke="${ringColor}" stroke-width="${isSelected ? 3.5 : 2}" ${filterAttr}/>
+        <text x="0" y="-12" text-anchor="middle" fill="${ringColor}" font-size="9.5" font-weight="800" letter-spacing="1">${badgeText}</text>
+        <text x="0" y="6" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="800">${escapeXml(n.label)}</text>
+        ${dots}
+      `;
+    } else if (n.kind === "Service") {
+      // Chamfered Hexagonal Compute Block
+      shapeSvg = `
+        <polygon points="-68,-26 68,-26 80,0 68,26 -68,26 -80,0" fill="${fillBg}" stroke="${ringColor}" stroke-width="${isSelected ? 3.5 : 2}" ${filterAttr}/>
+        <text x="0" y="-8" text-anchor="middle" fill="${ringColor}" font-size="9.5" font-weight="800" letter-spacing="1">${badgeText}</text>
+        <text x="0" y="10" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700" font-family="ui-monospace, monospace">${escapeXml(n.label)}</text>
+      `;
+    } else if (n.kind === "Event") {
+      // Signal Chevron / Diamond Beacon
+      shapeSvg = `
+        <polygon points="-72,-22 58,-22 76,0 58,22 -72,22 -58,0" fill="${fillBg}" stroke="${ringColor}" stroke-width="${isSelected ? 3.5 : 2}" ${filterAttr}/>
+        <text x="2" y="-6" text-anchor="middle" fill="${ringColor}" font-size="9" font-weight="800" letter-spacing="1">ASYNC EVENT</text>
+        <text x="2" y="10" text-anchor="middle" fill="#fef3c7" font-size="12.5" font-weight="700">${escapeXml(n.label)}</text>
+      `;
+    } else {
+      // Governing ADR Shield
+      shapeSvg = `
+        <path d="M -56,-26 L 56,-26 L 56,6 Q 0,34 -56,6 Z" fill="${fillBg}" stroke="${ringColor}" stroke-width="${isSelected ? 3.5 : 2}" ${filterAttr}/>
+        <text x="0" y="-9" text-anchor="middle" fill="${ringColor}" font-size="9" font-weight="800" letter-spacing="1">GUARDRAIL</text>
+        <text x="0" y="7" text-anchor="middle" fill="#e0e7ff" font-size="13" font-weight="800">${escapeXml(n.label)}</text>
+      `;
+    }
+
+    const alertPip = n.health === "drift"
+      ? `<circle cx="64" cy="-24" r="8" fill="#e11d48" stroke="#fff" stroke-width="1.5"/><text x="64" y="-20.5" text-anchor="middle" fill="#fff" font-size="10" font-weight="900">!</text>`
+      : "";
+
+    return `
+      <g class="svg-node" transform="translate(${n.x}, ${n.y})" style="opacity:${opacity}"
+         onmousedown="onNodeMouseDown(event, '${n.id}')"
+         onmouseenter="onNodeHover('${n.id}')"
+         onmouseleave="onNodeHover(null)"
+         onclick="onNodeClick(event, '${n.id}')">
+        ${shapeSvg}
+        ${alertPip}
+      </g>
+    `;
+  }).join("");
+}
+
+// ============================================================================
+// FLOATING RIGHT GLASS INSPECTOR
+// ============================================================================
+function renderInspector() {
+  const n = getNode(selectedNodeId) || nodes[0];
+  const incoming = LINKS.filter(e => e.to === n.id);
+  const outgoing = LINKS.filter(e => e.from === n.id);
+
+  document.getElementById("inspectorDrawer").innerHTML = `
+    <div class="flex items-start justify-between gap-2 border-b border-slate-700/80 pb-3">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="text-[0.72rem] font-bold uppercase px-2 py-0.5 rounded bg-teal-500/20 text-teal-300 border border-teal-500/40">${n.kind}</span>
+          <span class="text-xs text-slate-400">${n.owner}</span>
+        </div>
+        <h2 class="text-lg font-bold text-white mt-1">${n.scoped}</h2>
+      </div>
+      ${n.health === "drift" ? `<span class="px-2 py-0.5 rounded bg-rose-500/20 border border-rose-500 text-rose-300 text-[0.72rem] font-bold">DRIFT</span>` : ""}
+    </div>
+
+    <p class="text-xs text-slate-300 leading-relaxed">${n.summary}</p>
+
+    <!-- Quick Interactive Relationship Triggers -->
+    <div class="grid grid-cols-2 gap-2">
+      <button onclick="setPerspective('blast')" class="px-2.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-200 text-xs font-semibold transition-colors">
+        Shockwave Blast
+      </button>
+      <button onclick="traceFromSelected('${n.id}')" class="px-2.5 py-2 rounded-xl bg-teal-500/15 hover:bg-teal-500/25 border border-teal-500/40 text-teal-200 text-xs font-semibold transition-colors">
+        Trace Path From Here
+      </button>
+    </div>
+
+    <!-- Direct Relationships (Clickable to Traverse!) -->
+    <div class="space-y-2">
+      <div class="text-[0.72rem] font-bold uppercase tracking-wider text-slate-400">Connected Relationships (${incoming.length + outgoing.length})</div>
+      <div class="space-y-1.5">
+        ${incoming.map(e => {
+          const src = getNode(e.from);
+          const isDrift = e.kind === "drift";
+          return `
+            <button onclick="selectAndCenter('${src.id}')" class="w-full text-left p-2 rounded-xl border ${isDrift ? 'bg-rose-950/60 border-rose-500/60 text-rose-200' : 'bg-slate-900/75 border-slate-700/80 hover:border-teal-400 text-slate-200'} text-xs flex items-center justify-between gap-2 transition-colors">
+              <span class="font-semibold truncate">${src.label}</span>
+              <span class="font-mono text-[0.72rem] px-1.5 py-0.5 rounded bg-black/40 ${isDrift ? 'text-rose-300' : 'text-teal-300'} shrink-0">${e.verb} &rarr;</span>
+            </button>
+          `;
+        }).join("")}
+        ${outgoing.map(e => {
+          const dst = getNode(e.to);
+          const isDrift = e.kind === "drift";
+          return `
+            <button onclick="selectAndCenter('${dst.id}')" class="w-full text-left p-2 rounded-xl border ${isDrift ? 'bg-rose-950/60 border-rose-500/60 text-rose-200' : 'bg-slate-900/75 border-slate-700/80 hover:border-teal-400 text-slate-200'} text-xs flex items-center justify-between gap-2 transition-colors">
+              <span class="font-mono text-[0.72rem] px-1.5 py-0.5 rounded bg-black/40 ${isDrift ? 'text-rose-300' : 'text-amber-300'} shrink-0">&rarr; ${e.verb}</span>
+              <span class="font-semibold truncate">${dst.label}</span>
+            </button>
+          `;
+        }).join("")}
+      </div>
+    </div>
+
+    ${n.states.length ? `
+      <div>
+        <div class="text-[0.72rem] font-bold uppercase tracking-wider text-slate-400 mb-1.5">State Machine</div>
+        <div class="flex flex-wrap items-center gap-1 text-xs bg-slate-900/80 p-2.5 rounded-xl border border-slate-800">
+          ${n.states.map((s, i) => `<span class="px-2 py-0.5 rounded bg-slate-800 text-teal-300 font-mono font-semibold">${s}</span>${i < n.states.length - 1 ? '<span class="text-slate-500">&rarr;</span>' : ''}`).join("")}
+        </div>
+      </div>
+    ` : ""}
+
+    ${n.actions.length ? `
+      <div>
+        <div class="text-[0.72rem] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Legal Action Verbs</div>
+        <div class="flex flex-wrap gap-1.5">
+          ${n.actions.map(a => `<span class="px-2 py-1 rounded-lg bg-teal-950/80 border border-teal-700/60 text-teal-200 font-mono text-xs">&#x26A1; ${a}</span>`).join("")}
+        </div>
+      </div>
+    ` : ""}
+
+    <div>
+      <div class="text-[0.72rem] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Invariants &amp; Guardrails</div>
+      <ul class="space-y-1.5 text-xs">
+        ${n.invariants.map(inv => `
+          <li class="p-2 rounded-lg ${inv.includes('VIOLATION') ? 'bg-rose-950/70 border border-rose-500/50 text-rose-200' : 'bg-slate-900/80 border border-slate-800 text-slate-300'}">${inv}</li>
+        `).join("")}
+      </ul>
+    </div>
+  `;
+}
+
+// ============================================================================
+// INTERACTION HANDLERS (DRAG, PAN, ZOOM, HOVER, SHIFT+CLICK PATH)
+// ============================================================================
+function onNodeHover(id) {
+  if (draggingNode) return;
+  hoveredNodeId = id;
+  renderGraph();
+}
+
+function onEdgeHover(id) {
+  hoveredEdgeId = id;
+  renderGraph();
+}
+
+function onEdgeClick(id) {
+  const e = LINKS.find(x => x.id === id);
+  if (!e) return;
+  pathStartId = e.from;
+  pathEndId = e.to;
+  populatePathSelectors();
+  setPerspective("pathfinder");
+}
+
+function onNodeClick(ev, id) {
+  ev.stopPropagation();
+  if (ev.shiftKey && selectedNodeId && selectedNodeId !== id) {
+    pathStartId = selectedNodeId;
+    pathEndId = id;
+    populatePathSelectors();
+    setPerspective("pathfinder");
+    return;
+  }
+  selectedNodeId = id;
+  if (perspective === "pathfinder") {
+    pathEndId = id;
+    document.getElementById("pathEndSel").value = id;
+    runPathTracer();
+  } else {
+    renderGraph();
+  }
+  renderInspector();
+}
+
+function selectAndCenter(id) {
+  selectedNodeId = id;
+  renderGraph();
+  renderInspector();
+}
+
+function traceFromSelected(id) {
+  pathStartId = id;
+  pathEndId = id === "svc_notify" ? "ent_tenant" : "svc_notify";
+  populatePathSelectors();
+  setPerspective("pathfinder");
+}
+
+function onSearchInput(val) {
+  searchQuery = val.trim().toLowerCase();
+  renderGraph();
+}
+
+function resetView() {
+  nodes = JSON.parse(JSON.stringify(INITIAL_NODES));
+  panX = 30;
+  panY = 20;
+  scale = 1.0;
+  searchQuery = "";
+  document.getElementById("quickFind").value = "";
+  setPerspective("territories");
+}
+
+function onNodeMouseDown(ev, id) {
+  ev.stopPropagation();
+  const n = getNode(id);
+  draggingNode = n;
+  const pt = clientToGraph(ev.clientX, ev.clientY);
+  dragOffset.x = pt.x - n.x;
+  dragOffset.y = pt.y - n.y;
+}
+
+function clientToGraph(clientX, clientY) {
+  const rect = document.getElementById("graphSvg").getBoundingClientRect();
+  return {
+    x: (clientX - rect.left - panX) / scale,
+    y: (clientY - rect.top - panY) / scale
+  };
+}
+
+function initCanvasInteractions() {
+  const svg = document.getElementById("graphSvg");
+
+  svg.addEventListener("mousedown", (ev) => {
+    if (draggingNode) return;
+    isPanning = true;
+    panStart.x = ev.clientX - panX;
+    panStart.y = ev.clientY - panY;
+  });
+
+  window.addEventListener("mousemove", (ev) => {
+    if (draggingNode) {
+      const pt = clientToGraph(ev.clientX, ev.clientY);
+      draggingNode.x = Math.round(pt.x - dragOffset.x);
+      draggingNode.y = Math.round(pt.y - dragOffset.y);
+      renderGraph();
+    } else if (isPanning) {
+      panX = ev.clientX - panStart.x;
+      panY = ev.clientY - panStart.y;
+      renderGraph();
+    }
+  });
+
+  window.addEventListener("mouseup", () => {
+    draggingNode = null;
+    isPanning = false;
+  });
+
+  svg.addEventListener("wheel", (ev) => {
+    ev.preventDefault();
+    const rect = svg.getBoundingClientRect();
+    const mx = ev.clientX - rect.left;
+    const my = ev.clientY - rect.top;
+    const factor = ev.deltaY < 0 ? 1.09 : 0.92;
+    const nextScale = Math.min(2.2, Math.max(0.55, scale * factor));
+    panX = mx - ((mx - panX) / scale) * nextScale;
+    panY = my - ((my - panY) / scale) * nextScale;
+    scale = nextScale;
+    renderGraph();
+  }, { passive: false });
+}
+
+function escapeXml(s) {
+  return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  document.body.setAttribute("data-fb-view-key", "constellation_territories");
+  document.body.setAttribute("data-fb-view-label", "Alt B Constellation → Domain Territories");
+  populatePathSelectors();
+  initCanvasInteractions();
+  renderGraph();
+  renderInspector();
+});
+</script>
+<script src="../feedback-widget.js"></script>
+</body>
+</html>

@@ -1,0 +1,1480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Factory Atlas (1D Hybrid) — 1C Schematic Blueprint + 1A Structured Inspector</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body {
+    background-color: #faf8f5;
+    color: #1f2933;
+    font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  .card-surface {
+    background-color: #ffffff;
+    border: 1px solid #e7e2d9;
+  }
+  .schematic-well {
+    background-color: #f6f3ec;
+    background-image:
+      linear-gradient(to right, rgba(31, 41, 51, 0.045) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(31, 41, 51, 0.045) 1px, transparent 1px),
+      linear-gradient(to right, rgba(15, 118, 110, 0.09) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(15, 118, 110, 0.09) 1px, transparent 1px);
+    background-size: 22px 22px, 22px 22px, 110px 110px, 110px 110px;
+  }
+  .nav-tab.active {
+    background-color: #1f2933;
+    color: #faf8f5;
+    border-color: #1f2933;
+  }
+  .zoom-btn.active {
+    background-color: #0f766e;
+    color: #ffffff;
+    border-color: #0f766e;
+  }
+  .mode-chip.active {
+    background-color: #1f2933;
+    color: #ffffff;
+    border-color: #1f2933;
+  }
+  @keyframes marchDash {
+    to { stroke-dashoffset: -24; }
+  }
+  .track-animated {
+    stroke-dasharray: 8 4;
+    animation: marchDash 0.7s linear infinite;
+  }
+  @keyframes hotspotBreath {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.25); opacity: 0.78; }
+  }
+  .hotspot-pulse {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: hotspotBreath 1.8s ease-in-out infinite;
+  }
+</style>
+</head>
+<body class="antialiased min-h-screen flex flex-col">
+
+<!-- Top Suite Navigation -->
+<div class="bg-[#1f2933] text-[#e4e7eb] text-xs border-b border-[#323f4b]">
+  <div class="max-w-[92rem] mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-2">
+      <span class="px-2 py-0.5 rounded bg-[#0f766e] text-white font-bold tracking-wide uppercase text-[0.75rem]">Explorer 1D &bull; Hybrid</span>
+      <span class="text-[#cbd2d9]">1C Metro/Semantic-Zoom Schematic + 1A Structured Cards &amp; Inspector</span>
+    </div>
+    <div class="flex flex-wrap items-center gap-3.5">
+      <a href="../index.html" class="text-[#cbd2d9] hover:text-white transition-colors">Hub</a>
+      <a href="user-journeys.html" class="text-[#cbd2d9] hover:text-white transition-colors">0. Journeys</a>
+      <a href="ontology-visualizer.html" class="text-[#cbd2d9] hover:text-white transition-colors">1A. Card Lenses</a>
+      <a href="ontology-explorer-constellation.html" class="text-[#cbd2d9] hover:text-white transition-colors">1B. Constellation</a>
+      <a href="ontology-explorer-blueprint.html" class="text-[#cbd2d9] hover:text-white transition-colors">1C. Pure Blueprint</a>
+      <a href="ontology-explorer-hybrid.html" class="text-[#5eead4] font-bold">1D. Hybrid Atlas (1C+1A)</a>
+      <a href="mcp-workbench.html" class="text-[#cbd2d9] hover:text-white transition-colors">2. MCP Workbench</a>
+    </div>
+  </div>
+</div>
+
+<!-- Sticky 1A-Style Header with Search, Current-State Badges & 4 Unified Views -->
+<header class="sticky top-0 z-30 border-b border-[#e7e2d9] bg-[#faf8f5]/95 backdrop-blur-sm">
+  <div class="max-w-[92rem] mx-auto px-4 sm:px-6 py-3.5 space-y-3">
+    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-[#0f766e] text-white font-bold text-sm">&#x25C8;</span>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-[#1f2933]">Factory Atlas — Current-State Ontology Explorer</h1>
+          <span class="text-[0.8125rem] font-semibold px-2.5 py-0.5 rounded-full bg-[#f0fdfa] text-[#0f766e] border border-[#99f6e4]">HEAD @ 3f80d81</span>
+          <button onclick="switchTab('drift')" class="text-[0.8125rem] font-semibold px-2.5 py-0.5 rounded-full bg-[#fff1f2] text-[#be123c] border border-[#fecdd3] hover:bg-[#ffe4e6] transition-colors">
+            2 Code Drift Alerts &bull; 1 Partial Repo
+          </button>
+        </div>
+        <p class="text-xs sm:text-sm text-[#52606d] mt-0.5">Pinned schematic relationships &amp; 3-level semantic zoom (from 1C) paired with plain-English cards, provenance &amp; drift tables (from 1A).</p>
+      </div>
+
+      <!-- 1A Search + Bounded Context Filter -->
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="relative">
+          <input id="searchInput" type="text" oninput="onSearch(this.value)" placeholder="Jump to entity, service, alias, ADR..." class="w-64 sm:w-72 text-xs px-3 py-2 rounded-xl border border-[#d6d0c4] bg-white text-[#1f2933] focus:outline-none focus:border-[#0f766e]">
+          <div id="searchDropdown" class="hidden absolute right-0 mt-1 w-80 bg-white border border-[#e7e2d9] rounded-xl shadow-xl z-50 max-h-64 overflow-y-auto divide-y divide-[#f0ebe1]"></div>
+        </div>
+        <select id="ctxFilterSelect" onchange="onFilterContext(this.value)" class="text-xs px-3 py-2 rounded-xl border border-[#d6d0c4] bg-white text-[#1f2933] font-medium">
+          <option value="all">All Bounded Contexts (4)</option>
+          <option value="identity">Zone 1: Identity &amp; Tenancy</option>
+          <option value="checkout">Zone 2: Checkout &amp; Orders</option>
+          <option value="billing">Zone 3: Billing &amp; Ledger</option>
+          <option value="platform">Zone 4: Post-Settlement</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- 4 Unified Tabs (1C Visuals + 1A Structured Cards) -->
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <nav class="flex flex-wrap gap-1.5" aria-label="Explorer Views">
+        <button onclick="switchTab('schematic')" id="tab-btn-schematic" class="nav-tab active px-3.5 py-1.5 rounded-xl text-xs font-semibold border border-[#e7e2d9] transition-colors">
+          1. Schematic Map &amp; Inspector <span class="opacity-75 font-normal">(L1 / L2 / L3 Zoom)</span>
+        </button>
+        <button onclick="switchTab('neighborhood')" id="tab-btn-neighborhood" class="nav-tab px-3.5 py-1.5 rounded-xl text-xs font-semibold border border-[#e7e2d9] bg-white text-[#3e4c59] hover:bg-[#f1ede6] transition-colors">
+          2. Focused 1-Hop Neighborhood <span class="opacity-75 font-normal">(Concept Card)</span>
+        </button>
+        <button onclick="switchTab('drift')" id="tab-btn-drift" class="nav-tab px-3.5 py-1.5 rounded-xl text-xs font-semibold border border-[#e7e2d9] bg-white text-[#3e4c59] hover:bg-[#f1ede6] transition-colors">
+          3. Drift Radar &amp; Coupling Matrix <span class="ml-1 px-1.5 py-0.2 rounded bg-[#ffe4e6] text-[#be123c] text-[0.75rem]">2</span>
+        </button>
+        <button onclick="switchTab('vocabulary')" id="tab-btn-vocabulary" class="nav-tab px-3.5 py-1.5 rounded-xl text-xs font-semibold border border-[#e7e2d9] bg-white text-[#3e4c59] hover:bg-[#f1ede6] transition-colors">
+          4. Vocabulary &amp; Polysemy Map
+        </button>
+      </nav>
+
+      <!-- Breadcrumb Trail (from 1A) -->
+      <div id="breadcrumbBar" class="text-[0.8125rem] text-[#52606d] hidden xl:flex items-center gap-1.5"></div>
+    </div>
+  </div>
+</header>
+
+<main class="max-w-[92rem] mx-auto px-4 sm:px-6 py-5 flex-1 w-full space-y-5">
+
+  <!-- 1A Plain-English Takeaway Banner (Always Synchronized With Selected Node!) -->
+  <div id="takeawayBanner" class="rounded-2xl px-5 py-3.5 bg-[#f0fdfa] border border-[#99f6e4] flex flex-col md:flex-row md:items-center md:justify-between gap-3"></div>
+
+  <!-- =================================================================== -->
+  <!-- TAB 1: 1C SCHEMATIC MAP (L1/L2/L3) + 1A DOCKED STRUCTURED INSPECTOR -->
+  <!-- =================================================================== -->
+  <section id="panel-schematic" class="tab-panel space-y-4">
+    <!-- Schematic Toolbar Card (1A Card framing 1C Semantic Zoom + Blast/Flow Overlays) -->
+    <div class="card-surface rounded-2xl p-3.5 shadow-sm flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+      <!-- 3-Level Semantic Zoom -->
+      <div class="flex flex-wrap items-center gap-1.5">
+        <span class="text-[0.75rem] font-bold uppercase tracking-wider text-[#52606d] mr-1">Zoom Level:</span>
+        <button onclick="setZoom(1)" id="zbtn-1" class="zoom-btn px-3 py-1.5 rounded-xl text-xs font-semibold border border-[#e7e2d9] bg-[#faf8f5] text-[#3e4c59] hover:bg-[#f1ede6] transition-all">
+          L1 &bull; Context Trunks
+        </button>
+        <button onclick="setZoom(2)" id="zbtn-2" class="zoom-btn active px-3 py-1.5 rounded-xl text-xs font-semibold border border-[#e7e2d9] transition-all">
+          L2 &bull; Metro Relationships
+        </button>
+        <button onclick="setZoom(3)" id="zbtn-3" class="zoom-btn px-3 py-1.5 rounded-xl text-xs font-semibold border border-[#e7e2d9] bg-[#faf8f5] text-[#3e4c59] hover:bg-[#f1ede6] transition-all">
+          L3 &bull; Entity Chip X-Ray
+        </button>
+      </div>
+
+      <!-- Interactive Overlay Selector: Explore vs Blast-Radius vs Trace Stepper -->
+      <div id="l2OverlayControls" class="flex flex-wrap items-center gap-1.5">
+        <span class="text-[0.75rem] font-bold uppercase tracking-wider text-[#0f766e] mr-1">Overlay:</span>
+        <button onclick="setOverlay('explore')" id="ov-explore" class="mode-chip active px-3 py-1.5 rounded-xl text-xs font-semibold border border-[#e7e2d9] transition-all">
+          Explore Selected
+        </button>
+        <button onclick="setOverlay('blast')" id="ov-blast" class="mode-chip px-3 py-1.5 rounded-xl text-xs font-semibold border border-[#fecdd3] bg-[#fff1f2] text-[#be123c] hover:bg-[#ffe4e6] transition-all">
+          Simulate Blast Radius
+        </button>
+        <button onclick="setOverlay('flow_happy')" id="ov-flow_happy" class="mode-chip px-3 py-1.5 rounded-xl text-xs font-semibold border border-[#e7e2d9] bg-[#faf8f5] text-[#3e4c59] hover:bg-[#f1ede6] transition-all">
+          Step Flow: Order-to-Cash
+        </button>
+        <button onclick="setOverlay('flow_race')" id="ov-flow_race" class="mode-chip px-3 py-1.5 rounded-xl text-xs font-semibold border border-[#fde68a] bg-[#fffbeb] text-[#b45309] hover:bg-[#fef3c7] transition-all">
+          &#x26A1; Step Race: Late Webhook
+        </button>
+      </div>
+
+      <!-- L3 Entity Selector (shown when L3 Chip X-Ray is active) -->
+      <div id="l3EntityControls" class="hidden flex flex-wrap items-center gap-1.5">
+        <span class="text-[0.75rem] font-bold uppercase tracking-wider text-[#0f766e] mr-1">X-Ray Entity:</span>
+        <button onclick="openChipXray('ent_invoice')" id="xbtn-ent_invoice" class="mode-chip active px-3 py-1.5 rounded-xl text-xs font-semibold border border-[#e7e2d9]">Billing::Invoice</button>
+        <button onclick="openChipXray('ent_order')" id="xbtn-ent_order" class="mode-chip px-3 py-1.5 rounded-xl text-xs font-semibold border border-[#e7e2d9] bg-[#faf8f5]">Checkout::Order</button>
+        <button onclick="openChipXray('ent_tenant')" id="xbtn-ent_tenant" class="mode-chip px-3 py-1.5 rounded-xl text-xs font-semibold border border-[#e7e2d9] bg-[#faf8f5]">Identity::Tenant</button>
+      </div>
+    </div>
+
+    <!-- Step-by-Step Flow / Race Walk Bar (Only shown during Flow/Race Overlay) -->
+    <div id="flowStepperCard" class="hidden card-surface rounded-2xl px-4 py-3 shadow-sm border-l-4 border-l-[#0f766e] flex flex-wrap items-center justify-between gap-3">
+      <div class="space-y-0.5 max-w-3xl">
+        <div class="flex items-center gap-2">
+          <span id="stepperBadge" class="text-[0.75rem] font-bold uppercase px-2 py-0.5 rounded bg-[#0f766e] text-white"></span>
+          <span id="stepperTitle" class="text-sm font-bold text-[#1f2933]"></span>
+        </div>
+        <p id="stepperDesc" class="text-xs text-[#3e4c59]"></p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="stepWalk(-1)" class="px-3 py-1.5 rounded-xl bg-[#faf8f5] border border-[#d6d0c4] hover:bg-[#f1ede6] text-xs font-bold">&larr; Prev</button>
+        <span id="stepperCount" class="text-xs font-mono font-bold px-1.5">1 / 5</span>
+        <button onclick="stepWalk(1)" class="px-3.5 py-1.5 rounded-xl bg-[#1f2933] text-white hover:bg-[#0f766e] text-xs font-bold">Next Hop &rarr;</button>
+      </div>
+    </div>
+
+    <!-- MAIN 2-PANE HYBRID WORKSPACE: 8-Col 1C Schematic + 4-Col 1A Structured Inspector -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- Left 8 Cols: 1C Interactive Schematic Canvas inside a clean 1A Card -->
+      <div class="lg:col-span-8 card-surface rounded-2xl p-4 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#f0ebe1] pb-2.5">
+          <div>
+            <h2 id="canvasHeading" class="text-sm font-bold text-[#1f2933]">Level 2 — Pinned Bounded-Context Metro Schematic</h2>
+            <p id="canvasSubheading" class="text-[0.8125rem] text-[#52606d]">Click any station or hotspot to inspect its rules, code bindings &amp; actions on the right. Double-click an entity for L3 X-Ray.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-3 text-[0.75rem] font-semibold">
+            <span class="flex items-center gap-1"><span class="w-3.5 h-1.5 rounded bg-[#0d9488] inline-block"></span> Owns/Mutates</span>
+            <span class="flex items-center gap-1"><span class="w-3.5 h-1.5 rounded bg-[#2563eb] inline-block"></span> Domain Ref</span>
+            <span class="flex items-center gap-1"><span class="w-3.5 h-1.5 rounded bg-[#d97706] inline-block"></span> Async Event</span>
+            <span class="flex items-center gap-1 text-[#be123c]"><span class="w-2.5 h-2.5 rotate-45 bg-[#ec4899] inline-block"></span> Drift Hotspot</span>
+          </div>
+        </div>
+
+        <!-- Crisp Responsive SVG Blueprint Well -->
+        <div class="schematic-well rounded-xl border border-[#e7e2d9] p-2 overflow-x-auto">
+          <svg id="schematicSvg" viewBox="0 0 1160 610" class="w-full min-w-[680px] h-auto select-none"></svg>
+        </div>
+
+        <!-- Bottom Spatial Axis Note -->
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[0.8125rem] text-[#52606d] pt-0.5">
+          <span><strong>Pinned Formation:</strong> Left &rarr; Right = Customer Lifecycle &bull; Top &rarr; Bottom = Services &rarr; Core Entities &rarr; Events &amp; Guardrail ADRs</span>
+          <button onclick="switchTab('neighborhood')" class="text-[#0f766e] font-semibold hover:underline">Open Full 1-Hop Card View &rarr;</button>
+        </div>
+      </div>
+
+      <!-- Right 4 Cols: 1A Rich Structured Inspector / Blast-Radius Manifest -->
+      <aside id="rightInspectorCard" class="lg:col-span-4 card-surface rounded-2xl p-5 shadow-sm space-y-4 lg:sticky lg:top-36">
+      </aside>
+
+    </div>
+  </section>
+
+  <!-- =================================================================== -->
+  <!-- TAB 2: 1A FOCUSED 1-HOP NEIGHBORHOOD UPGRADED WITH 1C TRACKS        -->
+  <!-- =================================================================== -->
+  <section id="panel-neighborhood" class="tab-panel hidden space-y-5">
+    <div class="card-surface rounded-2xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-2">
+      <div class="flex flex-wrap items-center gap-1.5 text-xs">
+        <span class="font-bold text-[#52606d] mr-1">Focus Concept:</span>
+        <button onclick="selectNode('ent_invoice')" class="focus-pill px-2.5 py-1 rounded-lg border text-xs font-semibold" data-id="ent_invoice">Billing::Invoice</button>
+        <button onclick="selectNode('ent_tenant')" class="focus-pill px-2.5 py-1 rounded-lg border text-xs font-semibold" data-id="ent_tenant">Identity::Tenant</button>
+        <button onclick="selectNode('ent_order')" class="focus-pill px-2.5 py-1 rounded-lg border text-xs font-semibold" data-id="ent_order">Checkout::Order</button>
+        <button onclick="selectNode('svc_billing')" class="focus-pill px-2.5 py-1 rounded-lg border text-xs font-semibold" data-id="svc_billing">svc:billing-api</button>
+        <button onclick="selectNode('svc_checkout')" class="focus-pill px-2.5 py-1 rounded-lg border text-xs font-semibold" data-id="svc_checkout">svc:checkout-worker</button>
+        <button onclick="selectNode('evt_pay_auth')" class="focus-pill px-2.5 py-1 rounded-lg border text-xs font-semibold" data-id="evt_pay_auth">evt:PaymentAuthorized</button>
+      </div>
+      <button onclick="switchTab('schematic'); openChipXray(selectedId.startsWith('ent_') ? selectedId : 'ent_invoice')" class="text-xs px-3 py-1.5 rounded-xl bg-[#1f2933] text-white font-semibold hover:bg-[#0f766e] transition-colors">
+        View L3 Chip Schematic &rarr;
+      </button>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <div class="lg:col-span-3 space-y-2.5">
+        <div class="text-xs font-bold uppercase tracking-wider text-[#52606d] px-1">Upstream Producers &amp; Rules</div>
+        <div id="nhUpstream" class="space-y-2.5"></div>
+      </div>
+
+      <div class="lg:col-span-6">
+        <div id="nhCenterCard" class="card-surface rounded-2xl p-6 shadow-md border-2 border-[#0f766e] space-y-5"></div>
+      </div>
+
+      <div class="lg:col-span-3 space-y-2.5">
+        <div class="text-xs font-bold uppercase tracking-wider text-[#52606d] px-1">Downstream Consumers &amp; Emits</div>
+        <div id="nhDownstream" class="space-y-2.5"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =================================================================== -->
+  <!-- TAB 3: 1A DRIFT RADAR CARDS + 1C COUPLING MATRIX + COVERAGE TABLE   -->
+  <!-- =================================================================== -->
+  <section id="panel-drift" class="tab-panel hidden space-y-6">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <!-- Left 8 Cols: 1A Side-by-Side Normative vs Observed Drift Cards -->
+      <div class="lg:col-span-8 space-y-4">
+        <div class="card-surface rounded-2xl p-5 shadow-sm">
+          <span class="text-xs font-bold uppercase tracking-wider text-[#be123c]">Normative TBox vs. Observed Code Reality</span>
+          <h2 class="text-xl font-bold text-[#1f2933] mt-0.5">Active Architectural Drift &amp; Boundary Violations</h2>
+          <p class="text-xs text-[#52606d] mt-1">Deterministic <code class="bg-[#faf8f5] px-1 rounded">tree-sitter</code> + SQL/ORM facts diffed against ratified ADRs without overwriting normative rules.</p>
+        </div>
+        <div id="driftCardsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </div>
+
+      <!-- Right 4 Cols: 1C Bounded-Context Coupling Matrix (DSM) -->
+      <div class="lg:col-span-4 card-surface rounded-2xl p-5 shadow-sm space-y-4">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-[#0f766e]">Scale Backbone (DSM)</span>
+          <h3 class="text-base font-bold text-[#1f2933] mt-0.5">Cross-Context Coupling Matrix</h3>
+          <p class="text-xs text-[#52606d] mt-1">Stays readable at 20+ services. Click any active cell to highlight those exact tracks on the Schematic Map.</p>
+        </div>
+        <div id="fullDsmGrid" class="grid grid-cols-5 gap-1.5 text-xs font-mono text-center"></div>
+        <div class="p-3 rounded-xl bg-[#faf8f5] border border-[#e7e2d9] text-xs text-[#3e4c59] space-y-1">
+          <div><strong class="text-[#0f766e]">Teal cells:</strong> Ratified domain/event contracts.</div>
+          <div><strong class="text-[#be123c]">Crimson (!) cell:</strong> Contains unauthorized cross-context SQL/ORM dependency (<code>CHK &rarr; BIL</code>).</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 1A Coverage & Authority Matrix Table -->
+    <div class="card-surface rounded-2xl p-6 shadow-sm">
+      <h3 class="text-base font-bold text-[#1f2933]">Repository Scan Coverage &amp; Fact Provenance Sensor</h3>
+      <p class="text-xs text-[#52606d] mt-0.5">Exposes map edges (`coverage_status`) so humans and agents never mistake an unindexed repo for zero consumers.</p>
+      <div class="overflow-x-auto mt-4">
+        <table class="w-full text-left text-xs border-collapse">
+          <thead>
+            <tr class="border-b border-[#e7e2d9] text-[#52606d]">
+              <th class="py-2.5 pr-4">Bounded Context</th>
+              <th class="py-2.5 pr-4">Owner</th>
+              <th class="py-2.5 pr-4">AST / ORM / DDL Facts</th>
+              <th class="py-2.5 pr-4">Ratified ADRs</th>
+              <th class="py-2.5 pr-4">Drift Status</th>
+              <th class="py-2.5">Repo Coverage</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[#f0ebe1] text-[#3e4c59]">
+            <tr>
+              <td class="py-3 pr-4 font-bold text-[#1f2933]">Identity &amp; Tenancy</td>
+              <td class="py-3 pr-4">@identity-platform</td>
+              <td class="py-3 pr-4">29 facts</td>
+              <td class="py-3 pr-4">ADR-002</td>
+              <td class="py-3 pr-4"><span class="px-2 py-0.5 rounded bg-[#f0fdfa] text-[#0f766e] font-semibold">Clean</span></td>
+              <td class="py-3 text-[#0f766e] font-semibold">Complete (identity-api)</td>
+            </tr>
+            <tr>
+              <td class="py-3 pr-4 font-bold text-[#1f2933]">Checkout &amp; Orders</td>
+              <td class="py-3 pr-4">@checkout-eng</td>
+              <td class="py-3 pr-4">37 facts</td>
+              <td class="py-3 pr-4">ADR-014</td>
+              <td class="py-3 pr-4"><span class="px-2 py-0.5 rounded bg-[#fff1f2] text-[#be123c] font-semibold">DRIFT-01 (SQL read)</span></td>
+              <td class="py-3 text-[#0f766e] font-semibold">Complete (checkout-svc)</td>
+            </tr>
+            <tr>
+              <td class="py-3 pr-4 font-bold text-[#1f2933]">Billing &amp; Ledger</td>
+              <td class="py-3 pr-4">@billing-core</td>
+              <td class="py-3 pr-4">42 facts</td>
+              <td class="py-3 pr-4">ADR-011, ADR-014</td>
+              <td class="py-3 pr-4"><span class="px-2 py-0.5 rounded bg-[#fffbeb] text-[#b45309] font-semibold">DRIFT-02 (OpenAPI alias)</span></td>
+              <td class="py-3 text-[#0f766e] font-semibold">Complete (billing-api)</td>
+            </tr>
+            <tr>
+              <td class="py-3 pr-4 font-bold text-[#1f2933]">Post-Settlement</td>
+              <td class="py-3 pr-4">@platform-infra</td>
+              <td class="py-3 pr-4">19 facts</td>
+              <td class="py-3 pr-4">Platform SLA</td>
+              <td class="py-3 pr-4"><span class="px-2 py-0.5 rounded bg-[#f0fdfa] text-[#0f766e] font-semibold">Clean</span></td>
+              <td class="py-3 text-[#b45309] font-semibold">Partial (legacy-mailer unindexed)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- =================================================================== -->
+  <!-- TAB 4: CURRENT-STATE VOCABULARY & POLYSEMY TRANSLATION MAP          -->
+  <!-- =================================================================== -->
+  <section id="panel-vocabulary" class="tab-panel hidden space-y-5">
+    <div class="card-surface rounded-2xl p-6 shadow-sm space-y-4">
+      <div>
+        <span class="text-xs font-bold uppercase tracking-wider text-[#0f766e]">Current-State Ubiquitous Language</span>
+        <h2 class="text-xl font-bold text-[#1f2933] mt-0.5">Cross-Context Polysemy &amp; Term Disambiguation Map</h2>
+        <p class="text-xs text-[#52606d] mt-1">Shows where identical words mean different things across bounded contexts—preventing human confusion and LLM God-Class merges.</p>
+      </div>
+
+      <!-- Visual Schematic of Polysemy Split -->
+      <div class="schematic-well rounded-xl border border-[#e7e2d9] p-4 overflow-x-auto">
+        <svg viewBox="0 0 980 230" class="w-full min-w-[620px] h-auto">
+          <!-- Ambiguous Word Center Pill -->
+          <rect x="395" y="24" width="190" height="44" rx="22" fill="#fffbeb" stroke="#d97706" stroke-width="2.5"/>
+          <text x="490" y="44" text-anchor="middle" fill="#92400e" font-size="10" font-weight="800" letter-spacing="1">OVERLOADED WORD</text>
+          <text x="490" y="59" text-anchor="middle" fill="#1f2933" font-size="14" font-weight="900">"Account"</text>
+
+          <!-- Left Split -> Identity::Tenant -->
+          <path d="M 395 46 L 220 46 L 185 81 L 185 108" fill="none" stroke="#0284c7" stroke-width="3.5" stroke-linejoin="round"/>
+          <rect x="55" y="108" width="260" height="96" rx="16" fill="#ffffff" stroke="#0284c7" stroke-width="2.5"/>
+          <text x="75" y="132" fill="#0284c7" font-size="10.5" font-weight="800">IN IDENTITY &amp; CHECKOUT CONTEXTS</text>
+          <text x="75" y="154" fill="#1f2933" font-size="15" font-weight="900">Identity::Tenant</text>
+          <text x="75" y="174" fill="#52606d" font-size="11.5">Canonical key: tenant_id (UUIDv7)</text>
+          <text x="75" y="191" fill="#0f766e" font-size="11" font-weight="700">Aliases: Org, CustomerOrg</text>
+
+          <!-- Right Split -> Billing::LedgerAccount -->
+          <path d="M 585 46 L 760 46 L 795 81 L 795 108" fill="none" stroke="#0d9488" stroke-width="3.5" stroke-linejoin="round"/>
+          <rect x="665" y="108" width="260" height="96" rx="16" fill="#ffffff" stroke="#0d9488" stroke-width="2.5"/>
+          <text x="685" y="132" fill="#0d9488" font-size="10.5" font-weight="800">IN BILLING &amp; LEDGER CONTEXT</text>
+          <text x="685" y="154" fill="#1f2933" font-size="15" font-weight="900">Billing::LedgerAccount</text>
+          <text x="685" y="174" fill="#52606d" font-size="11.5">Canonical key: ledger_account_id</text>
+          <text x="685" y="191" fill="#b45309" font-size="11" font-weight="700">Double-entry chart of accounts</text>
+
+          <!-- Explicit Disjoint / Anti-Corruption Bridge -->
+          <line x1="315" y1="156" x2="665" y2="156" stroke="#be123c" stroke-width="2.5" stroke-dasharray="7 5"/>
+          <rect x="388" y="141" width="204" height="30" rx="8" fill="#fff1f2" stroke="#fda4af" stroke-width="1.5"/>
+          <text x="490" y="160" text-anchor="middle" fill="#be123c" font-size="11" font-weight="800">&#x2260; DISJOINT (Linked via tenant_id)</text>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+// ============================================================================
+// UNIFIED ONTOLOGY DATASET (1C GEOMETRY + 1A RICH DOMAIN CARDS)
+// ============================================================================
+const ZONES = [
+  { id: "identity", num: "ZONE 1", name: "IDENTITY & TENANCY", owner: "@identity-platform", x: 28,  y: 26, w: 252, h: 556, accent: "#0284c7", fill: "rgba(2, 132, 199, 0.045)" },
+  { id: "checkout", num: "ZONE 2", name: "CHECKOUT & ORDERS",  owner: "@checkout-eng",      x: 304, y: 26, w: 262, h: 556, accent: "#7c3aed", fill: "rgba(124, 58, 237, 0.045)" },
+  { id: "billing",  num: "ZONE 3", name: "BILLING & LEDGER",   owner: "@billing-core",      x: 590, y: 26, w: 286, h: 556, accent: "#0d9488", fill: "rgba(13, 148, 136, 0.055)" },
+  { id: "platform", num: "ZONE 4", name: "POST-SETTLEMENT",    owner: "@platform-infra",    x: 900, y: 26, w: 232, h: 556, accent: "#d97706", fill: "rgba(217, 119, 6, 0.05)" }
+];
+
+const NODES = {
+  svc_identity: {
+    id: "svc_identity", label: "svc:identity-api", short: "identity-api", sub: "Tier-0 Auth", kind: "Service",
+    zone: "identity", zoneLabel: "Identity & Tenancy", owner: "@identity-platform", x: 154, y: 145,
+    authority: "Code AST + OpenAPI (1.0)", repoPath: "services/identity-api/openapi.yaml",
+    aliases: ["AuthSvc", "@factory/identity"],
+    disambiguation: "Sole writer to identity.tenants; zero outbound dependencies on Checkout or Billing.",
+    summary: "Tier-0 authentication & tenancy service issuing tenant_id JWTs and serving tenant contact lookups.",
+    states: [],
+    invariants: [{ text: "Zero synchronous calls to downstream domain services.", ref: "ADR-002" }],
+    actions: [{ verb: "GET /v1/tenants/{tenant_id}", caller: "All internal services", post: "Returns Tenant DTO" }]
+  },
+  ent_tenant: {
+    id: "ent_tenant", label: "Identity::Tenant", short: "Tenant", sub: "UUIDv7 • 3 states", kind: "DomainEntity",
+    zone: "identity", zoneLabel: "Identity & Tenancy", owner: "@identity-platform", x: 154, y: 325,
+    authority: "Code AST + ADR-002 (1.0)", repoPath: "services/identity-api/src/domain/tenant.ts:14",
+    aliases: ["Org", "Organization", "CustomerOrg"],
+    disambiguation: 'Never merge with Billing::LedgerAccount (casually called "Account" in finance code).',
+    summary: "Canonical paying B2B customer organization anchoring users, orders, and invoices via tenant_id.",
+    states: ["provisioning", "active", "suspended"],
+    invariants: [
+      { text: "Immutable UUIDv7 tenant_id propagated in every JWT and Kafka envelope.", ref: "ADR-002" },
+      { text: "Suspended tenants cannot confirm new Checkout::Orders.", ref: "ADR-014" }
+    ],
+    actions: [{ verb: "suspend_tenant(tenant_id, reason)", caller: "svc:billing-api | admin", post: "status -> suspended" }]
+  },
+  svc_checkout: {
+    id: "svc_checkout", label: "svc:checkout-worker", short: "checkout-worker", sub: "Fulfillment + Cron", kind: "Service",
+    zone: "checkout", zoneLabel: "Checkout & Orders", owner: "@checkout-eng", x: 435, y: 145, drift: true,
+    authority: "Code AST (1.0) — 1 Drift Alert", repoPath: "services/checkout-svc/src/jobs/reconcile.ts:84",
+    aliases: ["OrderWorker", "@factory/checkout"],
+    disambiguation: "Orchestrates Checkout::Order; currently holds quarantined DRIFT-01 SQL read into billing.invoices.",
+    summary: "Runs checkout confirmation, 10-minute hold-expiry timers, and background order reconciliation.",
+    states: [],
+    invariants: [{ text: "VIOLATION (DRIFT-01): Direct SQL SELECT on billing.invoices at reconcile.ts:84.", ref: "ADR-011" }],
+    actions: [{ verb: "reconcile_stalled_orders()", caller: "cron-scheduler", post: "Reconciles pending orders" }]
+  },
+  ent_order: {
+    id: "ent_order", label: "Checkout::Order", short: "Order", sub: "4 states • Cart->Confirmed", kind: "DomainEntity",
+    zone: "checkout", zoneLabel: "Checkout & Orders", owner: "@checkout-eng", x: 435, y: 325,
+    authority: "Code AST (1.0)", repoPath: "services/checkout-svc/src/models/order.ts:22",
+    aliases: ["CartCheckout", "PurchaseOrder"],
+    disambiguation: "Commercial buyer cart & fulfillment lifecycle; tax/financial receivables live on Billing::Invoice.",
+    summary: "Tracks buyer line items, PSP authorization hold, and 10-minute hold-expiry cancellation.",
+    states: ["cart_locked", "pay_pending", "confirmed", "canceled"],
+    invariants: [
+      { text: "Must reference 1 active Identity::Tenant via canonical tenant_id.", ref: "ADR-002" },
+      { text: "Late webhook on canceled Order must emit RefundRequested, never settle Invoice.", ref: "ADR-014" }
+    ],
+    actions: [{ verb: "confirm_checkout(order_id)", caller: "web-gateway", post: "Emits evt:PaymentAuthorized" }]
+  },
+  evt_pay_auth: {
+    id: "evt_pay_auth", label: "evt:PaymentAuthorized", short: "PaymentAuthorized", sub: "Kafka • at-least-once", kind: "DomainEvent",
+    zone: "checkout", zoneLabel: "Checkout & Orders", owner: "@checkout-eng", x: 435, y: 500,
+    authority: "Protobuf Registry (1.0)", repoPath: "proto/events/checkout/v1/payment_authorized.proto",
+    aliases: ["checkout.payment.authorized.v1"],
+    disambiguation: "Signals PSP hold succeeded (at-least-once delivery); triggers async Billing::Invoice issuance.",
+    summary: "Asynchronous event decoupling buyer checkout confirmation from ledger invoice creation.",
+    states: [],
+    invariants: [{ text: "Consumers must deduplicate idempotently on order_id + capture_attempt.", ref: "ADR-014" }],
+    actions: []
+  },
+  svc_billing: {
+    id: "svc_billing", label: "svc:billing-api", short: "billing-api", sub: "Sole Ledger Mutator", kind: "Service",
+    zone: "billing", zoneLabel: "Billing & Ledger", owner: "@billing-core", x: 745, y: 145,
+    authority: "Code AST + OpenAPI (1.0)", repoPath: "services/billing-api/openapi.yaml",
+    aliases: ["BillingSvc", "invoice-service"],
+    disambiguation: "Sole legal reader and writer of postgres://billing.invoices under ADR-011.",
+    summary: "Owns invoice issuance, settlement, voiding, credit notes, and /v2/invoices REST endpoints.",
+    states: [],
+    invariants: [{ text: "All mutating routes require Idempotency-Key header.", ref: "ADR-014" }],
+    actions: [
+      { verb: "GET /v2/invoices/{id}", caller: "web-gateway, checkout-worker", post: "Returns canonical Invoice" },
+      { verb: "POST /v2/invoices/{id}/void", caller: "refund-orchestrator", post: "Voids unpaid issued invoice" }
+    ]
+  },
+  ent_invoice: {
+    id: "ent_invoice", label: "Billing::Invoice", short: "Invoice", sub: "Immutable • 4 states", kind: "DomainEntity",
+    zone: "billing", zoneLabel: "Billing & Ledger", owner: "@billing-core", x: 710, y: 325,
+    authority: "Code AST + ADR-011/014 (1.0)", repoPath: "services/billing-api/src/domain/invoice.ts:19",
+    aliases: ["Bill", "BillingStatement", "TaxInvoice"],
+    disambiguation: "Immutable legal & tax receivable record. Partial adjustments require Billing::CreditNote.",
+    summary: "Legal financial record of money owed by an Identity::Tenant for a confirmed order or billing cycle.",
+    states: ["draft", "issued", "paid", "void"],
+    invariants: [
+      { text: "Sole SQL reader & writer is svc:billing-api (postgres://billing.invoices).", ref: "ADR-011" },
+      { text: "Once status == 'issued', total_cents is immutable; use CreditNote for partial refunds.", ref: "ADR-014" }
+    ],
+    actions: [
+      { verb: "issue_invoice(order_id, tenant_id)", caller: "svc:billing-api", post: "draft -> issued" },
+      { verb: "record_settlement(invoice_id)", caller: "svc:billing-api", post: "issued -> paid; emits InvoicePaid" },
+      { verb: "void_invoice(invoice_id)", caller: "svc:billing-api (settled == 0)", post: "issued -> void" }
+    ]
+  },
+  ent_credit: {
+    id: "ent_credit", label: "Billing::CreditNote", short: "CreditNote", sub: "Refund Adjustment", kind: "DomainEntity",
+    zone: "billing", zoneLabel: "Billing & Ledger", owner: "@billing-core", x: 815, y: 435,
+    authority: "Code AST + ADR-014 (1.0)", repoPath: "services/billing-api/src/domain/credit_note.ts:8",
+    aliases: ["RefundMemo"],
+    disambiguation: "Compensating ledger document adjusting an issued/paid Billing::Invoice without mutating total_cents.",
+    summary: "Immutable credit adjustment linked N:1 against an issued or paid Billing::Invoice.",
+    states: ["draft", "applied"],
+    invariants: [{ text: "Must reference 1 issued or paid Billing::Invoice.", ref: "ADR-014" }],
+    actions: [{ verb: "apply_credit_note(invoice_id, cents)", caller: "svc:billing-api", post: "draft -> applied" }]
+  },
+  adr_011: {
+    id: "adr_011", label: "ADR-011 & ADR-014", short: "ADR-011 / 014", sub: "DB Isolation & Immutability", kind: "ADR",
+    zone: "billing", zoneLabel: "Billing & Ledger", owner: "@billing-core", x: 668, y: 515,
+    authority: "Ratified ADR (0.95)", repoPath: "docs/adr/011-billing-db-isolation.md",
+    aliases: ["Billing Encapsulation Rules"],
+    disambiguation: "Superseded ADR-004 (Shared Monolith DB).",
+    summary: "Mandates strict database encapsulation for billing.* tables and immutability of issued invoices.",
+    states: ["ratified"],
+    invariants: [{ text: "No non-Billing service may execute SQL or ORM queries against billing.* tables.", ref: "ADR-011" }],
+    actions: []
+  },
+  evt_inv_paid: {
+    id: "evt_inv_paid", label: "evt:InvoicePaid", short: "InvoicePaid", sub: "Kafka • triggers PDF", kind: "DomainEvent",
+    zone: "platform", zoneLabel: "Post-Settlement", owner: "@billing-core", x: 1016, y: 500,
+    authority: "Protobuf Registry (1.0)", repoPath: "proto/events/billing/v1/invoice_paid.proto",
+    aliases: ["billing.invoice.paid.v1"],
+    disambiguation: "Broadcasts settled invoice facts to receipt generation and entitlement unlockers.",
+    summary: "Post-settlement domain event emitted when Billing::Invoice transitions to paid.",
+    states: [],
+    invariants: [{ text: "Carries canonical tenant_id, invoice_id, amount_cents, currency_code.", ref: "ADR-014" }],
+    actions: []
+  },
+  svc_notify: {
+    id: "svc_notify", label: "svc:receipt-notifier", short: "receipt-notifier", sub: "PDF Tax Mailer", kind: "Service",
+    zone: "platform", zoneLabel: "Post-Settlement", owner: "@platform-infra", x: 1016, y: 145,
+    authority: "Code AST (1.0)", repoPath: "services/receipt-notifier/src/consumers/invoice_paid.ts",
+    aliases: ["ReceiptMailer"],
+    disambiguation: "Note: sibling repo `legacy-mailer` is currently unindexed in coverage_status.",
+    summary: "Consumes evt:InvoicePaid, fetches Tenant contact preferences from identity-api, and emails PDF receipts.",
+    states: [],
+    invariants: [{ text: "Idempotent delivery per invoice_id.", ref: "Platform SLA" }],
+    actions: [{ verb: "send_tax_receipt(invoice_id)", caller: "evt:InvoicePaid consumer", post: "Emails PDF" }]
+  }
+};
+
+// 1C Crisp 45-Degree / Orthogonal Metro Tracks
+const TRACKS = [
+  { id: "tr_1", from: "svc_identity", to: "ent_tenant",  fromZ: "identity", toZ: "identity", d: "M 154 173 L 154 290", color: "#0d9488", w: 4.5, verb: "OWNS & PERSISTS", lx: 154, ly: 232 },
+  { id: "tr_2", from: "ent_tenant",   to: "ent_order",   fromZ: "identity", toZ: "checkout", d: "M 232 325 L 357 325", color: "#2563eb", w: 4.5, verb: "PLACES (1:N)", lx: 294, ly: 310 },
+  { id: "tr_3", from: "ent_tenant",   to: "ent_invoice", fromZ: "identity", toZ: "billing",  d: "M 195 358 L 230 393 L 585 393 L 635 343", color: "#2563eb", w: 3.5, verb: "BILLED ON (tenant_id)", lx: 412, ly: 382 },
+  { id: "tr_4", from: "svc_checkout", to: "ent_order",   fromZ: "checkout", toZ: "checkout", d: "M 435 173 L 435 290", color: "#0d9488", w: 4.5, verb: "ORCHESTRATES", lx: 435, ly: 232 },
+  { id: "tr_5", from: "ent_order",    to: "evt_pay_auth",fromZ: "checkout", toZ: "checkout", d: "M 435 360 L 435 474", color: "#d97706", w: 4.5, verb: "EMITS", lx: 435, ly: 418 },
+  { id: "tr_6", from: "evt_pay_auth", to: "svc_billing", fromZ: "checkout", toZ: "billing",  d: "M 512 500 L 556 500 L 602 454 L 602 188 L 645 145 L 675 145", color: "#d97706", w: 4.5, verb: "TRIGGERS ISSUANCE", lx: 602, ly: 278 },
+  { id: "tr_7", from: "svc_billing",  to: "ent_invoice", fromZ: "billing",  toZ: "billing",  d: "M 745 173 L 745 245 L 710 280 L 710 290", color: "#0d9488", w: 4.5, verb: "SOLE MUTATOR", lx: 768, ly: 232 },
+  { id: "tr_8", from: "ent_credit",   to: "ent_invoice", fromZ: "billing",  toZ: "billing",  d: "M 760 435 L 732 435 L 710 413 L 710 360", color: "#2563eb", w: 3.5, verb: "ADJUSTS", lx: 752, ly: 418 },
+  { id: "tr_9", from: "adr_011",      to: "ent_invoice", fromZ: "billing",  toZ: "billing",  d: "M 668 490 L 668 385 L 692 360", color: "#4f46e5", w: 3, dash: "5 4", verb: "LOCKS DB", lx: 650, ly: 442 },
+  { id: "tr_10",from: "ent_invoice",  to: "evt_inv_paid",fromZ: "billing",  toZ: "platform", d: "M 786 325 L 865 325 L 925 385 L 925 465 L 960 500 L 940 500", color: "#d97706", w: 4.5, verb: "EMITS SETTLED", lx: 882, ly: 348 },
+  { id: "tr_11",from: "evt_inv_paid", to: "svc_notify",  fromZ: "platform", toZ: "platform", d: "M 1016 474 L 1016 173", color: "#d97706", w: 4.5, verb: "TRIGGERS PDF", lx: 1016, ly: 325 },
+  { id: "tr_12",from: "svc_notify",   to: "svc_identity",fromZ: "platform", toZ: "identity", d: "M 1016 117 L 990 91 L 180 91 L 154 117", color: "#64748b", w: 2.8, dash: "5 5", verb: "GET /v1/tenants (Contact)", lx: 580, ly: 81 },
+  { id: "tr_drift", from: "svc_checkout", to: "ent_invoice", fromZ: "checkout", toZ: "billing", d: "M 505 145 L 548 145 L 682 279 L 694 290", color: "#e11d48", w: 4.2, dash: "8 4", verb: "ILLEGAL SQL READ (DRIFT-01)", lx: 615, ly: 192, drift: true, hotspot: { x: 615, y: 212 } }
+];
+
+const FLOW_PLAYS = {
+  flow_happy: {
+    badge: "Order-to-Cash Flow",
+    steps: [
+      { title: "Hop 1: Tenant Context Issued", desc: "svc:identity-api authenticates Identity::Tenant (UUIDv7 tenant_id).", node: "ent_tenant", tracks: ["tr_1", "tr_2"], puck: { x: 232, y: 325 } },
+      { title: "Hop 2: Buyer Confirms Order", desc: "svc:checkout-worker transitions Checkout::Order to confirmed and emits PaymentAuthorized.", node: "ent_order", tracks: ["tr_2", "tr_4", "tr_5"], puck: { x: 435, y: 325 } },
+      { title: "Hop 3: Event Crosses into Billing", desc: "evt:PaymentAuthorized travels along the async Kafka track to svc:billing-api.", node: "evt_pay_auth", tracks: ["tr_5", "tr_6"], puck: { x: 602, y: 310 } },
+      { title: "Hop 4: Immutable Invoice Issued & Settled", desc: "svc:billing-api mutates Billing::Invoice (draft -> issued -> paid) under ADR-011/014.", node: "ent_invoice", tracks: ["tr_6", "tr_7"], puck: { x: 710, y: 325 } },
+      { title: "Hop 5: Tax Receipt Dispatched", desc: "evt:InvoicePaid triggers svc:receipt-notifier, which reads Tenant contact info.", node: "svc_notify", tracks: ["tr_10", "tr_11", "tr_12"], puck: { x: 1016, y: 145 } }
+    ]
+  },
+  flow_race: {
+    badge: "Formal BFS/TLC Race Bug",
+    steps: [
+      { title: "Hop 1: Buyer Pays on PSP, Webhook Delayed", desc: "Checkout::Order waits in pay_pending while webhook is delayed on the network.", node: "ent_order", tracks: ["tr_4"], puck: { x: 435, y: 260 } },
+      { title: "Hop 2: 10-Minute Expiry Timer Cancels Order!", desc: "checkout-worker timer fires first, transitioning Checkout::Order -> CANCELED.", node: "ent_order", tracks: ["tr_4"], puck: { x: 435, y: 325 } },
+      { title: "Hop 3: Late At-Least-Once Webhook Arrives", desc: "Delayed webhook delivers evt:PaymentAuthorized into Billing without checking Order state.", node: "evt_pay_auth", tracks: ["tr_5", "tr_6"], puck: { x: 602, y: 245 } },
+      { title: "Hop 4: INVARIANT VIOLATED — Paid Invoice on Canceled Order!", desc: "Billing::Invoice settles as PAID while Order is CANCELED. Caught in 34ms by `ont verify`!", node: "ent_invoice", tracks: ["tr_6", "tr_7"], puck: { x: 710, y: 325 } }
+    ]
+  }
+};
+
+const CHIP_XRAYS = {
+  ent_invoice: {
+    nodeId: "ent_invoice",
+    zone: "ZONE 3 • BILLING & LEDGER",
+    table: "postgres://billing.invoices",
+    locks: ["ADR-011: Sole SQL Accessor = svc:billing-api", "ADR-014: total_cents Immutable Once Issued"],
+    inPorts: [
+      { name: "issue_invoice()", guard: "on evt:PaymentAuthorized" },
+      { name: "record_settlement()", guard: "requires status == issued" },
+      { name: "void_invoice()", guard: "requires settled_cents == 0" }
+    ],
+    states: [
+      { id: "draft",  x: 410, y: 300, c: "#64748b" },
+      { id: "issued", x: 560, y: 300, c: "#0284c7" },
+      { id: "paid",   x: 720, y: 235, c: "#0d9488" },
+      { id: "void",   x: 720, y: 370, c: "#64748b" }
+    ],
+    transitions: [
+      { f: "draft", t: "issued", label: "issue()" },
+      { f: "issued", t: "paid", label: "settle()" },
+      { f: "issued", t: "void", label: "void()" }
+    ],
+    ban: "Forbidden: In-place total_cents edit after issued (must attach CreditNote)",
+    outPorts: [
+      { name: "evt:InvoicePaid.v1", desc: "Triggers receipt-notifier PDF", ok: true },
+      { name: "DRIFT-01: checkout-worker", desc: "Illegal SQL SELECT at reconcile.ts:84!", ok: false }
+    ]
+  },
+  ent_order: {
+    nodeId: "ent_order",
+    zone: "ZONE 2 • CHECKOUT & ORDERS",
+    table: "postgres://checkout.orders",
+    locks: ["ADR-002: Canonical tenant_id FK", "FLOW-GUARD: Late webhook on canceled -> RefundRequested"],
+    inPorts: [
+      { name: "lock_cart()", guard: "active Identity::Tenant" },
+      { name: "confirm_checkout()", guard: "valid PSP hold" },
+      { name: "expire_hold_timer()", guard: "10m timeout" }
+    ],
+    states: [
+      { id: "cart_locked", x: 405, y: 300, c: "#64748b" },
+      { id: "pay_pending", x: 560, y: 300, c: "#d97706" },
+      { id: "confirmed",   x: 720, y: 235, c: "#0d9488" },
+      { id: "canceled",    x: 720, y: 370, c: "#e11d48" }
+    ],
+    transitions: [
+      { f: "cart_locked", t: "pay_pending", label: "submit()" },
+      { f: "pay_pending", t: "confirmed", label: "confirm()" },
+      { f: "pay_pending", t: "canceled", label: "10m timer" }
+    ],
+    ban: "Forbidden: Mutating line items after evt:PaymentAuthorized fires",
+    outPorts: [
+      { name: "evt:PaymentAuthorized", desc: "Triggers Billing::Invoice issuance", ok: true },
+      { name: "evt:RefundRequested", desc: "Compensates late webhook race", ok: true }
+    ]
+  },
+  ent_tenant: {
+    nodeId: "ent_tenant",
+    zone: "ZONE 1 • IDENTITY & TENANCY",
+    table: "postgres://identity.tenants",
+    locks: ["ADR-002: Immutable UUIDv7", "Tier-0 Isolation: Zero downstream domain calls"],
+    inPorts: [
+      { name: "provision_org()", guard: "onboarding" },
+      { name: "activate_tenant()", guard: "verified org" },
+      { name: "suspend_tenant()", guard: "dunning / admin" }
+    ],
+    states: [
+      { id: "provisioning", x: 425, y: 300, c: "#64748b" },
+      { id: "active",       x: 585, y: 245, c: "#0d9488" },
+      { id: "suspended",    x: 725, y: 345, c: "#d97706" }
+    ],
+    transitions: [
+      { f: "provisioning", t: "active", label: "verify()" },
+      { f: "active", t: "suspended", label: "suspend()" }
+    ],
+    ban: "Polysemy Rule: Disjoint from Billing::LedgerAccount ('Account')",
+    outPorts: [
+      { name: "GET /v1/tenants/{id}", desc: "Contact & status lookup", ok: true },
+      { name: "tenant_id JWT claim", desc: "1:N anchor across Checkout & Billing", ok: true }
+    ]
+  }
+};
+
+const DRIFT_ITEMS = [
+  {
+    id: "DRIFT-01",
+    severity: "Critical",
+    kind: "SQL Boundary Violation (Observed AST ≠ ADR-011)",
+    title: "checkout-worker Direct SQL SELECT on billing.invoices",
+    normative: "ADR-011 locks postgres://billing.invoices exclusively to svc:billing-api (sole_reader & sole_writer).",
+    observed: "tree-sitter SQL scanner detected `SELECT status, total_cents FROM billing.invoices` at `services/checkout-svc/src/jobs/reconcile.ts:84`.",
+    consequence: "Hidden coupling: any schema change to Billing::Invoice silently breaks Checkout nightly reconciliation.",
+    focusNode: "svc_checkout"
+  },
+  {
+    id: "DRIFT-02",
+    severity: "High",
+    kind: "Glossary Alias Drift (OpenAPI ≠ TBox)",
+    title: "Overloaded `account_id` Field on POST /v2/refunds",
+    normative: "Organization tenancy must use `tenant_id` (Identity::Tenant); `account_id` belongs to Billing::LedgerAccount.",
+    observed: "OpenAPI contract parser found `account_id` described as 'Organization UUID' in `services/billing-api/openapi.yaml:142`.",
+    consequence: "Causes coding agents and devs to conflate Identity::Tenant with double-entry LedgerAccounts.",
+    focusNode: "svc_billing"
+  }
+];
+
+let activeTab = "schematic";
+let zoomLevel = 2;          // 1 | 2 | 3
+let overlayMode = "explore"; // explore | blast | flow_happy | flow_race
+let flowStepIdx = 0;
+let selectedId = "ent_invoice";
+let activeChipId = "ent_invoice";
+let filterCtx = "all";
+let brushedZones = null;
+let trail = ["ent_tenant", "ent_order", "ent_invoice"];
+
+// ============================================================================
+// NAVIGATION, SEARCH & STATE SYNCHRONIZATION
+// ============================================================================
+function switchTab(tab) {
+  activeTab = tab;
+  document.querySelectorAll(".tab-panel").forEach(el => el.classList.add("hidden"));
+  document.getElementById("panel-" + tab).classList.remove("hidden");
+  document.querySelectorAll(".nav-tab").forEach(btn => {
+    btn.classList.remove("active");
+    btn.classList.add("bg-white", "text-[#3e4c59]");
+  });
+  const activeBtn = document.getElementById("tab-btn-" + tab);
+  activeBtn.classList.add("active");
+  activeBtn.classList.remove("bg-white", "text-[#3e4c59]");
+  syncFeedbackViewAttr();
+  renderAll();
+}
+
+function setZoom(lvl) {
+  zoomLevel = lvl;
+  [1, 2, 3].forEach(i => {
+    const b = document.getElementById("zbtn-" + i);
+    b.classList.toggle("active", i === lvl);
+    if (i !== lvl) b.classList.add("bg-[#faf8f5]", "text-[#3e4c59]");
+    else b.classList.remove("bg-[#faf8f5]", "text-[#3e4c59]");
+  });
+  document.getElementById("l2OverlayControls").classList.toggle("hidden", lvl !== 2);
+  document.getElementById("l3EntityControls").classList.toggle("hidden", lvl !== 3);
+  document.getElementById("flowStepperCard").classList.toggle("hidden", !(lvl === 2 && overlayMode.startsWith("flow_")));
+
+  const titles = {
+    1: ["Level 1 — Macro Bounded-Context Trunk Conduits", "Aggregates 13 fine-grained relationships into 5 cross-team trunks. Click any zone block to zoom into Level 2."],
+    2: ["Level 2 — Pinned Bounded-Context Metro Schematic", "Click any station or pink hotspot (!) to inspect its rules & code bindings on the right. Click 'L3 X-Ray' on an entity to look inside."],
+    3: ["Level 3 — Inside-the-Entity IC-Chip State & Port X-Ray", "Shows inbound Action Contract ports, internal state machine transitions, ADR locks, and outbound event/drift taps."]
+  };
+  document.getElementById("canvasHeading").textContent = titles[lvl][0];
+  document.getElementById("canvasSubheading").textContent = titles[lvl][1];
+  syncFeedbackViewAttr();
+  renderAll();
+}
+
+function setOverlay(mode) {
+  overlayMode = mode;
+  flowStepIdx = 0;
+  brushedZones = null;
+  ["explore", "blast", "flow_happy", "flow_race"].forEach(m => {
+    const b = document.getElementById("ov-" + m);
+    if (b) b.classList.toggle("active", m === mode);
+  });
+  const isFlow = mode.startsWith("flow_");
+  document.getElementById("flowStepperCard").classList.toggle("hidden", !(zoomLevel === 2 && isFlow));
+  if (isFlow) {
+    selectedId = FLOW_PLAYS[mode].steps[0].node;
+  }
+  syncFeedbackViewAttr();
+  renderAll();
+}
+
+function stepWalk(delta) {
+  const play = FLOW_PLAYS[overlayMode];
+  if (!play) return;
+  flowStepIdx = (flowStepIdx + delta + play.steps.length) % play.steps.length;
+  selectedId = play.steps[flowStepIdx].node;
+  renderAll();
+}
+
+function selectNode(id) {
+  if (!NODES[id]) return;
+  selectedId = id;
+  if (trail[trail.length - 1] !== id) {
+    trail.push(id);
+    if (trail.length > 5) trail.shift();
+  }
+  if (CHIP_XRAYS[id]) activeChipId = id;
+  renderAll();
+}
+
+function openChipXray(chipId) {
+  activeChipId = chipId;
+  selectedId = chipId;
+  ["ent_invoice", "ent_order", "ent_tenant"].forEach(id => {
+    const b = document.getElementById("xbtn-" + id);
+    if (b) b.classList.toggle("active", id === chipId);
+  });
+  setZoom(3);
+}
+
+function onFilterContext(ctx) {
+  filterCtx = ctx;
+  if (ctx !== "all") {
+    const match = Object.values(NODES).find(n => n.zone === ctx);
+    if (match) selectedId = match.id;
+  }
+  renderAll();
+}
+
+function onSearch(q) {
+  const dd = document.getElementById("searchDropdown");
+  const term = q.trim().toLowerCase();
+  if (!term) { dd.classList.add("hidden"); return; }
+  const hits = Object.values(NODES).filter(n =>
+    n.label.toLowerCase().includes(term) ||
+    n.summary.toLowerCase().includes(term) ||
+    n.aliases.some(a => a.toLowerCase().includes(term))
+  );
+  dd.innerHTML = hits.length ? hits.map(n => `
+    <button onclick="pickSearch('${n.id}')" class="w-full text-left px-3 py-2.5 hover:bg-[#faf8f5] block">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-bold text-[#1f2933]">${n.label}</span>
+        <span class="text-[0.75rem] px-1.5 py-0.5 rounded bg-[#f1ede6] text-[#3e4c59]">${n.kind}</span>
+      </div>
+      <div class="text-[0.75rem] text-[#52606d] truncate">Aliases: ${n.aliases.join(", ") || "none"}</div>
+    </button>
+  `).join("") : `<div class="p-3 text-xs text-[#52606d]">No matching concepts.</div>`;
+  dd.classList.remove("hidden");
+}
+
+function pickSearch(id) {
+  document.getElementById("searchDropdown").classList.add("hidden");
+  document.getElementById("searchInput").value = "";
+  selectNode(id);
+}
+
+function syncFeedbackViewAttr() {
+  document.body.setAttribute("data-fb-view-key", `hybrid_${activeTab}_z${zoomLevel}_${overlayMode}`);
+  document.body.setAttribute("data-fb-view-label", `1D Hybrid → ${activeTab} (L${zoomLevel}, ${overlayMode})`);
+}
+
+// ============================================================================
+// BLAST RADIUS & HELPERS
+// ============================================================================
+function kindBadge(kind) {
+  if (kind === "DomainEntity") return "bg-[#f0fdfa] text-[#0f766e] border-[#99f6e4]";
+  if (kind === "Service") return "bg-[#eff6ff] text-[#1d4ed8] border-[#bfdbfe]";
+  if (kind === "DomainEvent") return "bg-[#fffbeb] text-[#b45309] border-[#fde68a]";
+  return "bg-[#eef2ff] text-[#4338ca] border-[#c7d2fe]";
+}
+
+function computeBlast(originId) {
+  const hop1 = new Set();
+  const hop2 = new Set();
+  const tracks1 = new Set();
+  const tracks2 = new Set();
+  TRACKS.forEach(t => {
+    if (t.from === originId) { hop1.add(t.to); tracks1.add(t.id); }
+    if (t.to === originId && t.from !== "adr_011") { hop1.add(t.from); tracks1.add(t.id); }
+  });
+  hop1.forEach(h1 => {
+    TRACKS.forEach(t => {
+      if (t.from === h1 && t.to !== originId && !hop1.has(t.to)) {
+        hop2.add(t.to);
+        tracks2.add(t.id);
+      }
+    });
+  });
+  return { hop1, hop2, tracks1, tracks2 };
+}
+
+// ============================================================================
+// RENDERERS: BANNER, BREADCRUMBS, SCHEMATIC (L1/L2/L3), AND 1A INSPECTOR
+// ============================================================================
+function renderAll() {
+  renderBreadcrumbsAndBanner();
+  if (activeTab === "schematic") {
+    renderFlowStepperBar();
+    renderSchematicSvg();
+    renderRightInspector();
+  } else if (activeTab === "neighborhood") {
+    renderNeighborhoodTab();
+  } else if (activeTab === "drift") {
+    renderDriftTab();
+  }
+}
+
+function renderBreadcrumbsAndBanner() {
+  const n = NODES[selectedId];
+  document.getElementById("breadcrumbBar").innerHTML =
+    `<span class="font-semibold">Trail:</span>` +
+    trail.map((id, i) => {
+      const isCur = i === trail.length - 1;
+      return `<button onclick="selectNode('${id}')" class="${isCur ? 'font-bold text-[#0f766e]' : 'hover:underline'}">${NODES[id].short}</button>${!isCur ? '<span>&rarr;</span>' : ''}`;
+    }).join(" ");
+
+  const hasDrift = n.drift || TRACKS.some(t => t.drift && (t.from === n.id || t.to === n.id));
+  document.getElementById("takeawayBanner").innerHTML = `
+    <div class="space-y-0.5">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-[0.75rem] font-bold uppercase tracking-wider text-[#0f766e]">Selected Concept</span>
+        <span class="text-[0.75rem] px-2 py-0.5 rounded bg-white border border-[#99f6e4] text-[#0f766e] font-semibold">${n.zoneLabel} &bull; ${n.owner}</span>
+        ${hasDrift ? `<span onclick="switchTab('drift')" class="cursor-pointer text-[0.75rem] px-2 py-0.5 rounded bg-[#fff1f2] border border-[#fecdd3] text-[#be123c] font-bold">&#x26A0; Touched by DRIFT-01 — Inspect</span>` : ""}
+      </div>
+      <p class="text-sm text-[#1f2933]"><strong>${n.label}</strong>: ${n.summary}</p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2 shrink-0">
+      ${CHIP_XRAYS[n.id] ? `<button onclick="switchTab('schematic'); openChipXray('${n.id}')" class="text-xs px-3 py-1.5 rounded-xl bg-white border border-[#0f766e] text-[#0f766e] font-bold hover:bg-[#f0fdfa]">L3 Chip X-Ray</button>` : ""}
+      <button onclick="switchTab('schematic'); setZoom(2); setOverlay(overlayMode === 'blast' ? 'explore' : 'blast')" class="text-xs px-3.5 py-1.5 rounded-xl ${overlayMode === 'blast' ? 'bg-[#be123c] text-white' : 'bg-[#1f2933] text-white hover:bg-[#323f4b]'} font-semibold transition-colors">
+        ${overlayMode === 'blast' ? 'Exit Blast Radius' : 'Simulate Blast Radius'}
+      </button>
+    </div>
+  `;
+}
+
+function renderFlowStepperBar() {
+  const play = FLOW_PLAYS[overlayMode];
+  if (!play || zoomLevel !== 2) return;
+  const st = play.steps[flowStepIdx];
+  const badge = document.getElementById("stepperBadge");
+  badge.textContent = play.badge;
+  badge.className = "text-[0.75rem] font-bold uppercase px-2 py-0.5 rounded text-white " + (overlayMode === "flow_race" ? "bg-[#be123c]" : "bg-[#0f766e]");
+  document.getElementById("stepperTitle").textContent = st.title;
+  document.getElementById("stepperDesc").textContent = st.desc;
+  document.getElementById("stepperCount").textContent = `${flowStepIdx + 1} / ${play.steps.length}`;
+}
+
+function renderSchematicSvg() {
+  const svg = document.getElementById("schematicSvg");
+  if (zoomLevel === 1) {
+    renderL1Svg(svg);
+  } else if (zoomLevel === 2) {
+    renderL2Svg(svg);
+  } else {
+    renderL3Svg(svg);
+  }
+}
+
+function renderL1Svg(svg) {
+  const cards = [
+    { z: "identity", x: 55,  y: 155, w: 220, h: 270, title: "Identity & Tenancy", team: "@identity-platform", stats: "1 Entity • 1 Service", pill: "Clean", alert: false, c: "#0284c7" },
+    { z: "checkout", x: 345, y: 155, w: 220, h: 270, title: "Checkout & Orders",  team: "@checkout-eng",      stats: "1 Entity • 1 Service • 1 Event", pill: "1 Illegal SQL Outbound", alert: true, c: "#7c3aed" },
+    { z: "billing",  x: 635, y: 155, w: 220, h: 270, title: "Billing & Ledger",   team: "@billing-core",      stats: "2 Entities • 1 Service • 2 ADRs", pill: "ADR-011 Protected", alert: false, c: "#0d9488" },
+    { z: "platform", x: 915, y: 155, w: 200, h: 270, title: "Post-Settlement",    team: "@platform-infra",    stats: "1 Service • 1 Event", pill: "legacy-mailer Unindexed", alert: false, c: "#d97706" }
+  ];
+  svg.innerHTML = `
+    <defs>
+      <marker id="l1-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#2563eb"/></marker>
+      <marker id="l1-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#d97706"/></marker>
+      <marker id="l1-r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#e11d48"/></marker>
+    </defs>
+    <!-- Trunks -->
+    <path d="M 275 275 L 340 275" stroke="#2563eb" stroke-width="9" stroke-linecap="round" marker-end="url(#l1-b)"/>
+    <rect x="272" y="238" width="74" height="22" rx="6" fill="#fff" stroke="#2563eb"/><text x="309" y="253" text-anchor="middle" fill="#1d4ed8" font-size="10.5" font-weight="800">1:N Orders</text>
+
+    <path d="M 165 425 L 165 505 L 745 505 L 745 430" fill="none" stroke="#2563eb" stroke-width="6.5" stroke-linejoin="round" marker-end="url(#l1-b)"/>
+    <rect x="385" y="492" width="140" height="24" rx="6" fill="#fff" stroke="#2563eb"/><text x="455" y="508" text-anchor="middle" fill="#1d4ed8" font-size="10.5" font-weight="800">1:N tenant_id FK</text>
+
+    <path d="M 565 330 L 630 330" stroke="#d97706" stroke-width="9" stroke-linecap="round" marker-end="url(#l1-a)"/>
+    <rect x="548" y="346" width="105" height="22" rx="6" fill="#fffbeb" stroke="#d97706"/><text x="600" y="361" text-anchor="middle" fill="#b45309" font-size="10" font-weight="800">PaymentAuthorized</text>
+
+    <path d="M 565 225 L 630 225" stroke="#e11d48" stroke-width="5.5" class="track-animated" marker-end="url(#l1-r)"/>
+    <rect x="535" y="188" width="130" height="24" rx="6" fill="#fff1f2" stroke="#e11d48" stroke-width="1.8"/><text x="600" y="204" text-anchor="middle" fill="#be123c" font-size="10" font-weight="900">! DRIFT-01 SQL LEAK</text>
+
+    <path d="M 855 295 L 910 295" stroke="#d97706" stroke-width="8" stroke-linecap="round" marker-end="url(#l1-a)"/>
+    <rect x="842" y="260" width="84" height="22" rx="6" fill="#fffbeb" stroke="#d97706"/><text x="884" y="275" text-anchor="middle" fill="#b45309" font-size="10" font-weight="800">InvoicePaid</text>
+
+    <path d="M 1015 155 L 1015 95 L 165 95 L 165 150" fill="none" stroke="#64748b" stroke-width="3" stroke-dasharray="6 5"/>
+    <rect x="515" y="83" width="155" height="22" rx="6" fill="#fff" stroke="#64748b"/><text x="592" y="98" text-anchor="middle" fill="#334155" font-size="10" font-weight="700">GET /v1/tenants (Contact)</text>
+
+    ${cards.map(c => `
+      <g class="cursor-pointer" onclick="onFilterContext('${c.z}'); setZoom(2)">
+        <rect x="${c.x}" y="${c.y}" width="${c.w}" height="${c.h}" rx="18" fill="#ffffff" stroke="${c.alert ? '#e11d48' : c.c}" stroke-width="2.8"/>
+        <rect x="${c.x}" y="${c.y}" width="${c.w}" height="42" rx="16" fill="${c.c}" fill-opacity="0.12"/>
+        <text x="${c.x + 16}" y="${c.y + 26}" fill="${c.c}" font-size="13" font-weight="900">${c.title}</text>
+        <text x="${c.x + 16}" y="${c.y + 68}" fill="#52606d" font-size="11.5" font-weight="700">${c.team}</text>
+        <text x="${c.x + 16}" y="${c.y + 98}" fill="#1f2933" font-size="12" font-weight="700">${c.stats}</text>
+        <rect x="${c.x + 16}" y="${c.y + 135}" width="${c.w - 32}" height="30" rx="8" fill="${c.alert ? '#fff1f2' : '#f0fdfa'}" stroke="${c.alert ? '#fda4af' : '#99f6e4'}"/>
+        <text x="${c.x + c.w / 2}" y="${c.y + 154}" text-anchor="middle" fill="${c.alert ? '#be123c' : '#0f766e'}" font-size="11" font-weight="800">${c.pill}</text>
+        <text x="${c.x + c.w / 2}" y="${c.y + 235}" text-anchor="middle" fill="#0f766e" font-size="11" font-weight="800">Click to zoom into L2 &rarr;</text>
+      </g>
+    `).join("")}
+  `;
+}
+
+function renderL2Svg(svg) {
+  const blast = overlayMode === "blast" ? computeBlast(selectedId) : null;
+  const play = overlayMode.startsWith("flow_") ? FLOW_PLAYS[overlayMode] : null;
+  const step = play ? play.steps[flowStepIdx] : null;
+  const playTracks = step ? new Set(step.tracks) : null;
+
+  const zonesHtml = ZONES.map(z => {
+    const dimZone = filterCtx !== "all" && filterCtx !== z.id;
+    return `
+      <g style="opacity:${dimZone ? 0.3 : 1}">
+        <rect x="${z.x}" y="${z.y}" width="${z.w}" height="${z.h}" rx="18" fill="${z.fill}" stroke="${z.accent}" stroke-opacity="0.35" stroke-width="1.6" stroke-dasharray="7 5"/>
+        <text x="${z.x + 14}" y="${z.y + 24}" fill="${z.accent}" font-size="10.5" font-weight="900" letter-spacing="1.2">${z.num} &bull; ${z.name}</text>
+        <text x="${z.x + 14}" y="${z.y + 40}" fill="#64748b" font-size="10.5" font-weight="600">${z.owner}</text>
+      </g>
+    `;
+  }).join("");
+
+  const tracksHtml = TRACKS.map(t => {
+    let op = 0.88;
+    let w = t.w;
+    let cls = t.drift ? "track-animated" : "";
+    let color = t.color;
+
+    if (blast) {
+      if (blast.tracks1.has(t.id)) { op = 1; w = t.w + 1.8; color = "#e11d48"; cls = "track-animated"; }
+      else if (blast.tracks2.has(t.id)) { op = 0.95; w = t.w + 1; color = "#d97706"; cls = "track-animated"; }
+      else { op = 0.14; cls = ""; }
+    } else if (playTracks) {
+      if (playTracks.has(t.id)) { op = 1; w = t.w + 2; cls = "track-animated"; }
+      else { op = 0.14; cls = ""; }
+    } else if (brushedZones) {
+      const hit = t.fromZ === brushedZones.from && t.toZ === brushedZones.to;
+      op = hit ? 1 : 0.13;
+      if (hit) { w = t.w + 2; cls = "track-animated"; }
+    } else if (overlayMode === "explore") {
+      const connected = t.from === selectedId || t.to === selectedId;
+      op = connected || t.drift ? 1 : 0.36;
+      if (connected) w = t.w + 1.2;
+    }
+
+    const dashAttr = (!cls && t.dash) ? `stroke-dasharray="${t.dash}"` : "";
+    const lw = t.verb.length * 6.2 + 14;
+    const hotspotHtml = t.hotspot ? `
+      <g class="hotspot-pulse cursor-pointer" onclick="selectNode('svc_checkout')">
+        <rect x="${t.hotspot.x - 11}" y="${t.hotspot.y - 11}" width="22" height="22" rx="4" transform="rotate(45 ${t.hotspot.x} ${t.hotspot.y})" fill="#ec4899" stroke="#fff" stroke-width="2"/>
+        <text x="${t.hotspot.x}" y="${t.hotspot.y + 4}" text-anchor="middle" fill="#fff" font-size="11" font-weight="900">!</text>
+      </g>
+    ` : "";
+
+    return `
+      <g style="opacity:${op}">
+        <path d="${t.d}" fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${dashAttr} class="${cls}"/>
+        <rect x="${t.lx - lw / 2}" y="${t.ly - 9.5}" width="${lw}" height="19" rx="5.5" fill="${t.drift ? '#fff1f2' : '#ffffff'}" stroke="${color}" stroke-width="1.2"/>
+        <text x="${t.lx}" y="${t.ly + 3.5}" text-anchor="middle" fill="${t.drift ? '#be123c' : '#1f2933'}" font-size="9.6" font-weight="800" font-family="ui-monospace, monospace">${t.verb}</text>
+        ${hotspotHtml}
+      </g>
+    `;
+  }).join("");
+
+  const stationsHtml = Object.values(NODES).map(n => {
+    const isSel = n.id === selectedId;
+    let op = (filterCtx !== "all" && filterCtx !== n.zone) ? 0.3 : 1;
+    let stroke = isSel ? "#0f766e" : "#cbd5e1";
+    let fill = "#ffffff";
+    let sw = isSel ? 3.8 : 2.2;
+
+    if (blast) {
+      if (n.id === selectedId) { stroke = "#be123c"; fill = "#fff1f2"; sw = 4; }
+      else if (blast.hop1.has(n.id)) { stroke = "#e11d48"; fill = "#fff1f2"; sw = 3.2; }
+      else if (blast.hop2.has(n.id)) { stroke = "#d97706"; fill = "#fffbeb"; sw = 3; }
+      else { op = 0.22; }
+    } else if (step) {
+      op = (step.node === n.id || playTracks && TRACKS.some(t => playTracks.has(t.id) && (t.from === n.id || t.to === n.id))) ? 1 : 0.25;
+    }
+
+    const dblClick = CHIP_XRAYS[n.id] ? `ondblclick="openChipXray('${n.id}')"` : "";
+
+    if (n.kind === "DomainEntity") {
+      const eStroke = blast ? stroke : (isSel ? "#0f766e" : "#14b8a6");
+      return `
+        <g class="cursor-pointer" style="opacity:${op}" transform="translate(${n.x}, ${n.y})" onclick="selectNode('${n.id}')" ${dblClick}>
+          <rect x="-76" y="-33" width="152" height="66" rx="20" fill="${fill}" stroke="${eStroke}" stroke-width="${sw}"/>
+          <circle cx="-54" cy="-2" r="10" fill="#0f766e"/><circle cx="-54" cy="-2" r="4.5" fill="#fff"/>
+          <text x="-36" y="-6" fill="#1f2933" font-size="12.5" font-weight="900">${n.short}</text>
+          <text x="-36" y="10" fill="#52606d" font-size="9.8" font-weight="600">${n.sub}</text>
+          ${CHIP_XRAYS[n.id] ? `<text x="-36" y="24" fill="#0f766e" font-size="9" font-weight="800">2x-click L3 X-Ray</text>` : ""}
+        </g>
+      `;
+    } else if (n.kind === "Service") {
+      const sStroke = n.drift ? "#e11d48" : (isSel ? "#2dd4bf" : "#334155");
+      return `
+        <g class="cursor-pointer" style="opacity:${op}" transform="translate(${n.x}, ${n.y})" onclick="selectNode('${n.id}')">
+          <rect x="-68" y="-25" width="136" height="50" rx="10" fill="#1f2933" stroke="${sStroke}" stroke-width="${isSel ? 3.8 : 2.2}"/>
+          <text x="0" y="-4" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="800" font-family="ui-monospace, monospace">${n.short}</text>
+          <text x="0" y="12" text-anchor="middle" fill="${n.drift ? '#fda4af' : '#94a3b8'}" font-size="9.6" font-weight="600">${n.sub}</text>
+        </g>
+      `;
+    } else if (n.kind === "DomainEvent") {
+      return `
+        <g class="cursor-pointer" style="opacity:${op}" transform="translate(${n.x}, ${n.y})" onclick="selectNode('${n.id}')">
+          <rect x="-76" y="-23" width="152" height="46" rx="23" fill="#fffbeb" stroke="${isSel ? '#b45309' : '#d97706'}" stroke-width="${sw}"/>
+          <text x="0" y="-3" text-anchor="middle" fill="#92400e" font-size="11.2" font-weight="800">${n.short}</text>
+          <text x="0" y="12" text-anchor="middle" fill="#b45309" font-size="9.4" font-weight="600">${n.sub}</text>
+        </g>
+      `;
+    } else {
+      return `
+        <g class="cursor-pointer" style="opacity:${op}" transform="translate(${n.x}, ${n.y})" onclick="selectNode('${n.id}')">
+          <rect x="-70" y="-23" width="140" height="46" rx="10" fill="#eef2ff" stroke="#4f46e5" stroke-width="${sw}"/>
+          <text x="0" y="-3" text-anchor="middle" fill="#312e81" font-size="11.5" font-weight="800">${n.short}</text>
+          <text x="0" y="12" text-anchor="middle" fill="#4338ca" font-size="9.4" font-weight="600">${n.sub}</text>
+        </g>
+      `;
+    }
+  }).join("");
+
+  const puckHtml = step && step.puck ? `
+    <g transform="translate(${step.puck.x}, ${step.puck.y})">
+      <circle r="20" fill="${overlayMode === 'flow_race' ? '#e11d48' : '#0f766e'}" fill-opacity="0.24" class="hotspot-pulse"/>
+      <circle r="8.5" fill="${overlayMode === 'flow_race' ? '#e11d48' : '#0f766e'}" stroke="#fff" stroke-width="2.5"/>
+    </g>
+  ` : "";
+
+  svg.innerHTML = zonesHtml + tracksHtml + stationsHtml + puckHtml;
+}
+
+function renderL3Svg(svg) {
+  const chip = CHIP_XRAYS[activeChipId] || CHIP_XRAYS.ent_invoice;
+  const n = NODES[chip.nodeId];
+  const stById = id => chip.states.find(s => s.id === id);
+
+  svg.innerHTML = `
+    <defs>
+      <marker id="l3-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0f766e"/></marker>
+    </defs>
+    <g class="cursor-pointer" onclick="setZoom(2)">
+      <rect x="30" y="24" width="175" height="34" rx="9" fill="#1f2933"/>
+      <text x="117" y="45" text-anchor="middle" fill="#fff" font-size="11.5" font-weight="800">&larr; Back to L2 Metro</text>
+    </g>
+    <text x="580" y="42" text-anchor="middle" fill="#0f766e" font-size="11.5" font-weight="900" letter-spacing="1.4">${chip.zone} &bull; ENTITY CHIP X-RAY</text>
+    <text x="580" y="68" text-anchor="middle" fill="#1f2933" font-size="20" font-weight="900">${n.label} <tspan fill="#64748b" font-size="13" font-weight="600">(${chip.table})</tspan></text>
+
+    <!-- Die -->
+    <rect x="315" y="145" width="500" height="330" rx="26" fill="#ffffff" stroke="#1f2933" stroke-width="3"/>
+    <rect x="333" y="163" width="464" height="294" rx="18" fill="#faf8f5" stroke="#e7e2d9" stroke-width="1.5"/>
+    <text x="354" y="190" fill="#52606d" font-size="10.5" font-weight="900" letter-spacing="1.2">BOUND LIFECYCLE STATE MACHINE</text>
+
+    <!-- Top Lock Pins -->
+    ${chip.locks.map((lk, i) => {
+      const lx = 345 + i * 238;
+      return `
+        <line x1="${lx + 105}" y1="116" x2="${lx + 105}" y2="145" stroke="#4f46e5" stroke-width="3"/>
+        <rect x="${lx}" y="86" width="222" height="30" rx="8" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.5"/>
+        <text x="${lx + 111}" y="105" text-anchor="middle" fill="#312e81" font-size="10" font-weight="800">&#x1F512; ${lk}</text>
+      `;
+    }).join("")}
+
+    <!-- Left Inbound Action Ports -->
+    <text x="155" y="172" text-anchor="middle" fill="#0f766e" font-size="11" font-weight="900">INBOUND ACTION PORTS</text>
+    ${chip.inPorts.map((p, idx) => {
+      const py = 220 + idx * 84;
+      return `
+        <rect x="30" y="${py - 24}" width="240" height="50" rx="11" fill="#ffffff" stroke="#0f766e" stroke-width="2"/>
+        <text x="44" y="${py - 3}" fill="#1f2933" font-size="12" font-weight="800" font-family="ui-monospace, monospace">&#x26A1; ${p.name}</text>
+        <text x="44" y="${py + 13}" fill="#52606d" font-size="10" font-weight="600">${p.guard}</text>
+        <line x1="270" y1="${py}" x2="315" y2="${py}" stroke="#0f766e" stroke-width="3.5"/>
+        <circle cx="315" cy="${py}" r="5.5" fill="#0f766e"/>
+      `;
+    }).join("")}
+
+    <!-- State Transitions -->
+    ${chip.transitions.map(tr => {
+      const s1 = stById(tr.f);
+      const s2 = stById(tr.t);
+      const mx = (s1.x + s2.x) / 2;
+      const my = (s1.y + s2.y) / 2;
+      return `
+        <line x1="${s1.x + 46}" y1="${s1.y}" x2="${s2.x - 50}" y2="${s2.y}" stroke="#0f766e" stroke-width="2.8" marker-end="url(#l3-arr)"/>
+        <rect x="${mx - 32}" y="${my - 19}" width="64" height="17" rx="5" fill="#fff" stroke="#0f766e"/>
+        <text x="${mx}" y="${my - 7}" text-anchor="middle" fill="#0f766e" font-size="9.5" font-weight="800" font-family="ui-monospace, monospace">${tr.label}</text>
+      `;
+    }).join("")}
+
+    <!-- States -->
+    ${chip.states.map(st => `
+      <g transform="translate(${st.x}, ${st.y})">
+        <rect x="-46" y="-22" width="92" height="44" rx="22" fill="#fff" stroke="${st.c}" stroke-width="2.8"/>
+        <text x="0" y="5" text-anchor="middle" fill="#1f2933" font-size="12" font-weight="900" font-family="ui-monospace, monospace">${st.id}</text>
+      </g>
+    `).join("")}
+
+    <!-- Forbidden Invariant Strip -->
+    <rect x="352" y="414" width="426" height="30" rx="9" fill="#fff1f2" stroke="#fda4af"/>
+    <text x="565" y="433" text-anchor="middle" fill="#be123c" font-size="10.8" font-weight="800">&#x2717; ${chip.ban}</text>
+
+    <!-- Right Outbound Ports -->
+    <text x="990" y="172" text-anchor="middle" fill="#b45309" font-size="11" font-weight="900">OUTBOUND EMITS &amp; TAPS</text>
+    ${chip.outPorts.map((op, idx) => {
+      const py = 240 + idx * 96;
+      const col = op.ok ? "#d97706" : "#e11d48";
+      return `
+        <circle cx="815" cy="${py}" r="5.5" fill="${col}"/>
+        <line x1="815" y1="${py}" x2="860" y2="${py}" stroke="${col}" stroke-width="3.5" class="${op.ok ? '' : 'track-animated'}"/>
+        <rect x="860" y="${py - 25}" width="268" height="52" rx="11" fill="${op.ok ? '#fff' : '#fff1f2'}" stroke="${col}" stroke-width="2"/>
+        <text x="874" y="${py - 4}" fill="${op.ok ? '#1f2933' : '#be123c'}" font-size="11.5" font-weight="800" font-family="ui-monospace, monospace">${op.name}</text>
+        <text x="874" y="${py + 13}" fill="#52606d" font-size="10" font-weight="600">${op.desc}</text>
+      `;
+    }).join("")}
+  `;
+}
+
+// ----------------------------------------------------------------------------
+// RIGHT-HAND 1A STRUCTURED INSPECTOR (CONCEPT DETAILS OR BLAST MANIFEST)
+// ----------------------------------------------------------------------------
+function renderRightInspector() {
+  const box = document.getElementById("rightInspectorCard");
+  const n = NODES[selectedId];
+
+  if (overlayMode === "blast" && zoomLevel === 2) {
+    const { hop1, hop2 } = computeBlast(selectedId);
+    const h1 = [...hop1].map(id => NODES[id]);
+    const h2 = [...hop2].map(id => NODES[id]);
+    const teams = [...new Set([n.owner, ...h1.map(x => x.owner), ...h2.map(x => x.owner)])];
+    const caughtSqlDrift = selectedId === "ent_invoice" && hop1.has("svc_checkout");
+
+    box.innerHTML = `
+      <div class="flex items-center justify-between border-b border-[#f0ebe1] pb-3">
+        <span class="text-[0.75rem] font-bold uppercase px-2 py-0.5 rounded bg-[#fff1f2] text-[#be123c] border border-[#fecdd3]">Blast-Radius Manifest</span>
+        <button onclick="setOverlay('explore')" class="text-xs text-[#52606d] hover:text-[#1f2933] font-semibold">Back to Details</button>
+      </div>
+      <div>
+        <h3 class="text-lg font-bold text-[#1f2933]">Mutating ${n.label}</h3>
+        <p class="text-xs text-[#52606d] mt-0.5">${h1.length} direct 1-hop &bull; ${h2.length} transitive 2-hop impacts</p>
+      </div>
+      ${caughtSqlDrift ? `
+        <div class="p-3 rounded-xl bg-[#fff1f2] border border-[#fda4af] text-xs text-[#9f1239]">
+          <strong>&#x26A0; Hidden SQL Coupling Caught:</strong> <code>svc:checkout-worker</code> breaks due to quarantined <code>DRIFT-01</code> (<code>reconcile.ts:84</code> reading <code>billing.invoices</code>)!
+        </div>
+      ` : ""}
+      <div class="space-y-1.5">
+        <div class="text-[0.75rem] font-bold uppercase text-[#be123c]">1-Hop Direct Breakage (${h1.length})</div>
+        ${h1.map(x => `
+          <button onclick="selectNode('${x.id}')" class="w-full text-left p-2.5 rounded-xl bg-[#fff1f2] border border-[#fecdd3] text-xs flex items-center justify-between hover:bg-[#ffe4e6]">
+            <span class="font-bold text-[#1f2933]">${x.label}</span>
+            <span class="text-[0.75rem] text-[#9f1239]">${x.owner}</span>
+          </button>
+        `).join("")}
+      </div>
+      ${h2.length ? `
+        <div class="space-y-1.5">
+          <div class="text-[0.75rem] font-bold uppercase text-[#b45309]">2-Hop Transitive (${h2.length})</div>
+          ${h2.map(x => `
+            <button onclick="selectNode('${x.id}')" class="w-full text-left p-2.5 rounded-xl bg-[#fffbeb] border border-[#fde68a] text-xs flex items-center justify-between hover:bg-[#fef3c7]">
+              <span class="font-semibold text-[#1f2933]">${x.label}</span>
+              <span class="text-[0.75rem] text-[#92400e]">${x.owner}</span>
+            </button>
+          `).join("")}
+        </div>
+      ` : ""}
+      <div class="p-3 rounded-xl bg-[#faf8f5] border border-[#e7e2d9] text-xs space-y-1.5">
+        <div class="font-bold text-[#1f2933]">Teams Required on PR Review:</div>
+        <div class="flex flex-wrap gap-1.5">
+          ${teams.map(t => `<span class="px-2 py-0.5 rounded bg-white border border-[#d6d0c4] font-mono text-[0.75rem]">${t}</span>`).join("")}
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  const incoming = TRACKS.filter(t => t.to === n.id);
+  const outgoing = TRACKS.filter(t => t.from === n.id);
+
+  box.innerHTML = `
+    <div class="flex items-start justify-between gap-2 border-b border-[#f0ebe1] pb-3">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="text-[0.75rem] font-bold px-2 py-0.5 rounded border ${kindBadge(n.kind)}">${n.kind}</span>
+          <span class="text-xs text-[#52606d]">${n.owner}</span>
+        </div>
+        <h3 class="text-lg font-bold text-[#1f2933] mt-1">${n.label}</h3>
+      </div>
+      ${CHIP_XRAYS[n.id] && zoomLevel !== 3 ? `<button onclick="openChipXray('${n.id}')" class="text-[0.75rem] px-2.5 py-1 rounded-lg bg-[#f0fdfa] border border-[#99f6e4] text-[#0f766e] font-bold hover:bg-[#ccfbf1]">L3 X-Ray</button>` : ""}
+    </div>
+
+    <!-- Aliases & Disambiguation (from 1A) -->
+    <div class="space-y-2 text-xs">
+      <div class="p-2.5 rounded-xl bg-[#faf8f5] border border-[#e7e2d9]">
+        <div class="text-[0.75rem] font-bold uppercase text-[#52606d]">Context-Scoped Aliases</div>
+        <div class="mt-1 flex flex-wrap gap-1">
+          ${n.aliases.map(a => `<span class="px-2 py-0.5 rounded bg-white border border-[#d6d0c4] font-mono text-[0.75rem]">${a}</span>`).join("")}
+        </div>
+      </div>
+      <div class="p-2.5 rounded-xl bg-[#fffbeb] border border-[#fde68a]">
+        <div class="text-[0.75rem] font-bold uppercase text-[#b45309]">Boundary Disambiguation</div>
+        <p class="text-[0.8125rem] text-[#3e4c59] mt-0.5 leading-snug">${n.disambiguation}</p>
+      </div>
+    </div>
+
+    <!-- Connected Relationships (Click to Pivot!) -->
+    <div class="space-y-1.5">
+      <div class="text-[0.75rem] font-bold uppercase tracking-wider text-[#52606d]">Connected Tracks (${incoming.length + outgoing.length})</div>
+      <div class="space-y-1.5 max-h-44 overflow-y-auto pr-0.5">
+        ${incoming.map(t => `
+          <button onclick="selectNode('${t.from}')" class="w-full text-left p-2 rounded-xl border ${t.drift ? 'bg-[#fff1f2] border-[#fda4af]' : 'bg-[#faf8f5] border-[#e7e2d9] hover:border-[#0f766e]'} text-xs flex items-center justify-between gap-1">
+            <span class="font-bold text-[#1f2933] truncate">${NODES[t.from].short}</span>
+            <span class="text-[0.75rem] font-mono ${t.drift ? 'text-[#be123c]' : 'text-[#0f766e]'} font-semibold shrink-0">${t.verb} &rarr;</span>
+          </button>
+        `).join("")}
+        ${outgoing.map(t => `
+          <button onclick="selectNode('${t.to}')" class="w-full text-left p-2 rounded-xl border ${t.drift ? 'bg-[#fff1f2] border-[#fda4af]' : 'bg-[#faf8f5] border-[#e7e2d9] hover:border-[#0f766e]'} text-xs flex items-center justify-between gap-1">
+            <span class="text-[0.75rem] font-mono ${t.drift ? 'text-[#be123c]' : 'text-[#b45309]'} font-semibold shrink-0">&rarr; ${t.verb}</span>
+            <span class="font-bold text-[#1f2933] truncate">${NODES[t.to].short}</span>
+          </button>
+        `).join("")}
+      </div>
+    </div>
+
+    <!-- Invariants -->
+    <div class="space-y-1.5">
+      <div class="text-[0.75rem] font-bold uppercase tracking-wider text-[#52606d]">Enforced Invariants</div>
+      ${n.invariants.map(inv => `
+        <div class="p-2.5 rounded-xl border text-xs flex items-start justify-between gap-2 ${inv.text.includes('VIOLATION') ? 'bg-[#fff1f2] border-[#fecdd3] text-[#9f1239]' : 'bg-[#faf8f5] border-[#e7e2d9] text-[#3e4c59]'}">
+          <span>${inv.text}</span>
+          <span class="shrink-0 text-[0.75rem] font-bold px-1.5 py-0.5 rounded bg-white border border-[#d6d0c4] text-[#1f2933]">${inv.ref}</span>
+        </div>
+      `).join("")}
+    </div>
+
+    <!-- Bound Action Verbs -->
+    ${n.actions.length ? `
+      <div class="space-y-1.5">
+        <div class="text-[0.75rem] font-bold uppercase tracking-wider text-[#52606d]">Legal Action Contracts</div>
+        ${n.actions.map(a => `
+          <div class="p-2.5 rounded-xl bg-[#1f2933] text-[#e4e7eb] text-xs">
+            <div class="font-mono font-bold text-[#5eead4]">${a.verb}</div>
+            <div class="text-[0.75rem] text-[#cbd2d9] mt-0.5">Caller: ${a.caller} &bull; ${a.post}</div>
+          </div>
+        `).join("")}
+      </div>
+    ` : ""}
+
+    <div class="pt-2 border-t border-[#f0ebe1] text-[0.75rem] text-[#52606d] flex items-center justify-between gap-2">
+      <code class="bg-[#faf8f5] px-1.5 py-0.5 rounded border border-[#e7e2d9] truncate">${n.repoPath}</code>
+      <span class="text-[#0f766e] font-semibold shrink-0">${n.authority.split(' ')[0]}</span>
+    </div>
+  `;
+}
+
+// ============================================================================
+// TAB 2: 1A FOCUSED 1-HOP NEIGHBORHOOD
+// ============================================================================
+function renderNeighborhoodTab() {
+  const n = NODES[selectedId];
+  document.querySelectorAll(".focus-pill").forEach(b => {
+    const on = b.dataset.id === selectedId;
+    b.className = on
+      ? "focus-pill px-2.5 py-1 rounded-lg border text-xs font-bold bg-[#0f766e] text-white border-[#0f766e]"
+      : "focus-pill px-2.5 py-1 rounded-lg border text-xs font-semibold bg-[#faf8f5] text-[#3e4c59] border-[#e7e2d9] hover:bg-[#f1ede6]";
+  });
+
+  const up = TRACKS.filter(t => t.to === n.id);
+  const down = TRACKS.filter(t => t.from === n.id);
+
+  document.getElementById("nhUpstream").innerHTML = up.length ? up.map(t => {
+    const s = NODES[t.from];
+    return `
+      <button onclick="selectNode('${s.id}')" class="w-full text-left p-3.5 rounded-xl border-2 ${t.drift ? 'bg-[#fff1f2] border-[#fda4af]' : 'bg-white border-[#e7e2d9] hover:border-[#0f766e]'} shadow-sm block">
+        <div class="flex items-center justify-between">
+          <span class="text-[0.75rem] font-bold px-1.5 py-0.5 rounded border ${kindBadge(s.kind)}">${s.kind}</span>
+          <span class="text-[0.75rem] font-mono font-bold ${t.drift ? 'text-[#be123c]' : 'text-[#0f766e]'}">${t.verb} &rarr;</span>
+        </div>
+        <div class="text-sm font-bold text-[#1f2933] mt-1.5">${s.label}</div>
+        <div class="text-xs text-[#52606d]">${s.zoneLabel} &bull; ${s.owner}</div>
+      </button>
+    `;
+  }).join("") : `<div class="p-4 rounded-xl border border-dashed border-[#d6d0c4] text-xs text-[#52606d]">Root boundary concept.</div>`;
+
+  document.getElementById("nhDownstream").innerHTML = down.length ? down.map(t => {
+    const d = NODES[t.to];
+    return `
+      <button onclick="selectNode('${d.id}')" class="w-full text-left p-3.5 rounded-xl border-2 ${t.drift ? 'bg-[#fff1f2] border-[#fda4af]' : 'bg-white border-[#e7e2d9] hover:border-[#0f766e]'} shadow-sm block">
+        <div class="flex items-center justify-between">
+          <span class="text-[0.75rem] font-mono font-bold ${t.drift ? 'text-[#be123c]' : 'text-[#b45309]'}">&rarr; ${t.verb}</span>
+          <span class="text-[0.75rem] font-bold px-1.5 py-0.5 rounded border ${kindBadge(d.kind)}">${d.kind}</span>
+        </div>
+        <div class="text-sm font-bold text-[#1f2933] mt-1.5">${d.label}</div>
+        <div class="text-xs text-[#52606d]">${d.zoneLabel} &bull; ${d.owner}</div>
+      </button>
+    `;
+  }).join("") : `<div class="p-4 rounded-xl border border-dashed border-[#d6d0c4] text-xs text-[#52606d]">Terminal sink node.</div>`;
+
+  document.getElementById("nhCenterCard").innerHTML = `
+    <div class="flex items-start justify-between border-b border-[#f0ebe1] pb-4">
+      <div>
+        <span class="text-[0.75rem] font-bold px-2 py-0.5 rounded border ${kindBadge(n.kind)}">${n.kind}</span>
+        <h2 class="text-2xl font-bold text-[#1f2933] mt-1.5">${n.label}</h2>
+      </div>
+      <div class="text-right text-xs">
+        <div class="font-bold text-[#1f2933]">${n.owner}</div>
+        <div class="text-[#0f766e] mt-0.5">${n.authority}</div>
+      </div>
+    </div>
+    <p class="text-sm text-[#3e4c59] leading-relaxed">${n.summary}</p>
+    ${n.states.length ? `
+      <div class="p-3.5 rounded-xl schematic-well border border-[#e7e2d9]">
+        <div class="text-[0.75rem] font-bold uppercase text-[#52606d] mb-2">State Lifecycle</div>
+        <div class="flex flex-wrap items-center gap-2">
+          ${n.states.map((s, idx) => `<span class="px-3 py-1 rounded-full bg-white border-2 border-[#0f766e] text-xs font-mono font-bold">${s}</span>${idx < n.states.length - 1 ? '<span class="text-[#0f766e] font-bold">&rarr;</span>' : ''}`).join("")}
+        </div>
+      </div>
+    ` : ""}
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+      <div class="p-3 rounded-xl bg-[#faf8f5] border border-[#e7e2d9]">
+        <div class="font-bold text-[#52606d] uppercase text-[0.75rem]">Scoped Aliases</div>
+        <div class="mt-1 font-mono">${n.aliases.join(", ")}</div>
+      </div>
+      <div class="p-3 rounded-xl bg-[#fffbeb] border border-[#fde68a]">
+        <div class="font-bold text-[#b45309] uppercase text-[0.75rem]">Disambiguation</div>
+        <div class="mt-1">${n.disambiguation}</div>
+      </div>
+    </div>
+    <div class="space-y-2">
+      <div class="text-[0.75rem] font-bold uppercase text-[#52606d]">Invariants</div>
+      ${n.invariants.map(i => `<div class="p-2.5 rounded-xl bg-[#faf8f5] border border-[#e7e2d9] text-xs flex justify-between"><span>${i.text}</span><strong class="text-[#0f766e]">${i.ref}</strong></div>`).join("")}
+    </div>
+  `;
+}
+
+// ============================================================================
+// TAB 3: DRIFT CARDS + CLICKABLE DSM COUPLING MATRIX
+// ============================================================================
+function renderDriftTab() {
+  document.getElementById("driftCardsGrid").innerHTML = DRIFT_ITEMS.map(d => `
+    <div class="card-surface rounded-2xl p-5 shadow-sm flex flex-col justify-between space-y-3">
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[0.75rem] font-bold uppercase px-2 py-0.5 rounded bg-[#fff1f2] text-[#be123c] border border-[#fecdd3]">${d.id} &bull; ${d.severity}</span>
+          <span class="text-xs text-[#52606d]">${d.kind}</span>
+        </div>
+        <h3 class="text-base font-bold text-[#1f2933]">${d.title}</h3>
+        <div class="p-3 rounded-xl bg-[#f0fdfa] border border-[#99f6e4] text-xs">
+          <div class="font-bold text-[#0f766e] uppercase text-[0.75rem]">Normative TBox / ADR</div>
+          <p class="mt-0.5 text-[#1f2933]">${d.normative}</p>
+        </div>
+        <div class="p-3 rounded-xl bg-[#fff1f2] border border-[#fecdd3] text-xs">
+          <div class="font-bold text-[#be123c] uppercase text-[0.75rem]">Observed Code Fact</div>
+          <p class="mt-0.5 text-[#1f2933]">${d.observed}</p>
+        </div>
+        <p class="text-xs text-[#52606d]"><strong>Impact:</strong> ${d.consequence}</p>
+      </div>
+      <div class="pt-2 border-t border-[#f0ebe1] flex justify-between items-center">
+        <button onclick="selectNode('${d.focusNode}'); switchTab('schematic'); setZoom(2)" class="text-xs font-bold text-[#0f766e] hover:underline">Locate on Schematic &rarr;</button>
+        <a href="mcp-workbench.html" class="text-xs px-3 py-1.5 rounded-xl bg-[#1f2933] text-white font-semibold hover:bg-[#323f4b]">Quarantine in Workbench</a>
+      </div>
+    </div>
+  `).join("");
+
+  const zShort = [{ id: "identity", s: "ID" }, { id: "checkout", s: "CHK" }, { id: "billing", s: "BIL" }, { id: "platform", s: "PLT" }];
+  let html = `<div class="p-1.5 text-[#52606d] font-bold">From\\To</div>` + zShort.map(z => `<div class="p-1.5 font-bold text-[#1f2933]">${z.s}</div>`).join("");
+  zShort.forEach(r => {
+    html += `<div class="p-1.5 font-bold text-[#1f2933] text-left">${r.s}</div>`;
+    zShort.forEach(c => {
+      const hits = TRACKS.filter(t => t.fromZ === r.id && t.toZ === c.id);
+      const hasDrift = hits.some(t => t.drift);
+      if (!hits.length) {
+        html += `<div class="p-2 rounded-lg bg-[#faf8f5] text-slate-300">&middot;</div>`;
+      } else {
+        const cls = hasDrift ? "bg-[#fff1f2] text-[#be123c] border-[#fda4af] font-bold" : "bg-[#f0fdfa] text-[#0f766e] border-[#99f6e4] font-bold";
+        html += `<button onclick="jumpFromMatrix('${r.id}','${c.id}')" class="p-2 rounded-lg border ${cls} hover:shadow-sm">${hits.length}${hasDrift ? '!' : ''}</button>`;
+      }
+    });
+  });
+  document.getElementById("fullDsmGrid").innerHTML = html;
+}
+
+function jumpFromMatrix(fromZ, toZ) {
+  switchTab("schematic");
+  setZoom(2);
+  overlayMode = "explore";
+  brushedZones = { from: fromZ, to: toZ };
+  renderAll();
+}
+
+document.addEventListener("click", (ev) => {
+  const dd = document.getElementById("searchDropdown");
+  const inp = document.getElementById("searchInput");
+  if (dd && !dd.contains(ev.target) && ev.target !== inp) dd.classList.add("hidden");
+});
+
+window.addEventListener("DOMContentLoaded", () => {
+  syncFeedbackViewAttr();
+  renderAll();
+});
+</script>
+<script src="../feedback-widget.js"></script>
+</body>
+</html>

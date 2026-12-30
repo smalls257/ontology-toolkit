@@ -1,0 +1,8 @@
+{
+  "name": "ontology",
+  "version": "0.1.0",
+  "description": "Frozen read-and-verify ontology plugin (--mode implementation, 6 tools) for grounding domain changes, checking blast radius, linting design contracts, and verifying flows and traces.",
+  "license": "MIT",
+  "hooks": "./hooks/hooks.json",
+  "mcpServers": "./.mcp.json"
+}

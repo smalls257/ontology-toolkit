@@ -1,0 +1,29 @@
+# ONT-SILENT-R001 — No silent exception swallowing.
+#
+# Violation prevented: Silent Fallback (Sensor). Swallowing an exception with
+# `pass` or a bare `except:` converts missing files, corrupted schemas, or failed
+# subprocess gates into fake successes. Return an explicit `Err(reason)` or let
+# unexpected failures propagate.
+rules:
+  - id: ONT-SILENT-R001
+    pattern-either:
+      - pattern: |
+          try:
+              ...
+          except ...:
+              pass
+      - pattern: |
+          try:
+              ...
+          except:
+              ...
+    paths:
+      include:
+        - "/src/ontology_toolkit/"
+        - "/scripts/"
+    message: >-
+      ONT-SILENT-R001: silent exception swallowing (`except: pass` or bare `except:`)
+      creates a Silent Fallback. Catch specific expected errors and return `Err(...)`
+      or log with context and re-raise.
+    languages: [python]
+    severity: ERROR

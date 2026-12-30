@@ -1,0 +1,156 @@
+#!/usr/bin/env bash
+# Pre-commit quality gates (mirrors software-factory standards):
+#   1. Pinned Semgrep rules on staged src/ontology_toolkit/*.py and scripts/*.py
+#   2. Ruff syntax and pyflakes (E9, F) on staged *.py
+#   3. Lizard cyclomatic complexity (CCN <= 15) on staged non-test *.py
+#   4. Module size gate (> 200 lines blocks new modules, warns on modified)
+#   5. Import-linter transitive purity check when src/ontology_toolkit/*.py changes
+# Break-glass (Semgrep only): SKIP_SEMGREP=1 git commit ...
+
+set -euo pipefail
+
+repo_root="$(git rev-parse --show-toplevel)"
+cd "$repo_root"
+
+common_git_dir="$(git rev-parse --git-common-dir)"
+case "$common_git_dir" in
+    /*) ;;
+    *) common_git_dir="$repo_root/$common_git_dir" ;;
+esac
+main_root="$(cd "$(dirname "$common_git_dir")" && pwd)"
+
+resolve_tool() {
+    local name="$1"
+    if [ -x "$repo_root/.venv/bin/$name" ]; then
+        printf '%s\n' "$repo_root/.venv/bin/$name"
+    elif [ -x "$main_root/.venv/bin/$name" ]; then
+        printf '%s\n' "$main_root/.venv/bin/$name"
+    else
+        command -v "$name" || true
+    fi
+}
+
+is_non_test_py() {
+    local lower
+    lower="$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')"
+    case "$lower" in
+        *.py) ;;
+        *) return 1 ;;
+    esac
+    case "/$lower" in
+        */tests/*|*/__tests__/*|*/e2e/*|*/.venv/*|*/venv/*|*/.worktrees/*|*/worktrees/*)
+            return 1 ;;
+    esac
+    return 0
+}
+
+staged_acm=()
+while IFS= read -r path; do
+    [ -n "$path" ] && staged_acm+=("$path")
+done < <(git diff --cached --name-only --diff-filter=ACM)
+
+staged_added=()
+while IFS= read -r path; do
+    [ -n "$path" ] && staged_added+=("$path")
+done < <(git diff --cached --name-only --diff-filter=A)
+
+staged_modified=()
+while IFS= read -r path; do
+    [ -n "$path" ] && staged_modified+=("$path")
+done < <(git diff --cached --name-only --diff-filter=M)
+
+status=0
+
+# 1. Pinned Semgrep
+if [ -n "${SKIP_SEMGREP:-}" ]; then
+    echo "[pre-commit] SKIP_SEMGREP set — skipping semgrep gate only" >&2
+else
+    semgrep_targets=()
+    for f in ${staged_acm[@]+"${staged_acm[@]}"}; do
+        case "$f" in
+            src/ontology_toolkit/*.py|scripts/*.py) semgrep_targets+=("$f") ;;
+        esac
+    done
+    if [ ${#semgrep_targets[@]} -gt 0 ]; then
+        echo "[pre-commit] semgrep → ${#semgrep_targets[@]} files"
+        "$repo_root/scripts/semgrep-pinned.sh" scan \
+            --config .semgrep/core/ \
+            --config .semgrep/guardrails/ \
+            --error --quiet "${semgrep_targets[@]}" || status=1
+    fi
+fi
+
+# 2. Ruff E9, F
+py_files=()
+src_touched=0
+for f in ${staged_acm[@]+"${staged_acm[@]}"}; do
+    case "$f" in
+        *.py) py_files+=("$f") ;;
+    esac
+    case "$f" in
+        src/ontology_toolkit/*.py|.importlinter) src_touched=1 ;;
+    esac
+done
+
+if [ ${#py_files[@]} -gt 0 ]; then
+    ruff_bin="$(resolve_tool ruff)"
+    if [ -z "$ruff_bin" ]; then
+        echo "[pre-commit] ruff not found — cannot run E9/F gate" >&2
+        status=1
+    else
+        echo "[pre-commit] ruff E9,F → ${#py_files[@]} files"
+        "$ruff_bin" check --force-exclude --config "$repo_root/ruff.toml" --select E9,F "${py_files[@]}" || status=1
+    fi
+fi
+
+# 3. Lizard CCN <= 15
+lizard_files=()
+for f in ${staged_acm[@]+"${staged_acm[@]}"}; do
+    if is_non_test_py "$f"; then
+        lizard_files+=("$f")
+    fi
+done
+
+if [ ${#lizard_files[@]} -gt 0 ]; then
+    lizard_bin="$(resolve_tool lizard)"
+    if [ -z "$lizard_bin" ]; then
+        echo "[pre-commit] lizard not found — cannot run ONT-COMP-R001 gate" >&2
+        status=1
+    else
+        echo "[pre-commit] lizard CCN<=15 → ${#lizard_files[@]} files"
+        "$lizard_bin" -C 15 -W "$repo_root/.lizard-whitelist.txt" -w "${lizard_files[@]}" || status=1
+    fi
+fi
+
+# 4. Module size gate (> 200 lines blocks new modules)
+new_sources=()
+for f in ${staged_added[@]+"${staged_added[@]}"}; do
+    is_non_test_py "$f" && new_sources+=("$f")
+done
+mod_sources=()
+for f in ${staged_modified[@]+"${staged_modified[@]}"}; do
+    is_non_test_py "$f" && mod_sources+=("$f")
+done
+
+if [ ${#new_sources[@]} -gt 0 ] || [ ${#mod_sources[@]} -gt 0 ]; then
+    python_bin="$(resolve_tool python)"
+    [ -z "$python_bin" ] && python_bin="$(resolve_tool python3)"
+    size_args=(--root "$repo_root")
+    [ ${#new_sources[@]} -gt 0 ] && size_args+=(--new-files "${new_sources[@]}")
+    [ ${#mod_sources[@]} -gt 0 ] && size_args+=(--modified-files "${mod_sources[@]}")
+    "$python_bin" "$repo_root/scripts/gates/check_module_size.py" "${size_args[@]}" || status=1
+fi
+
+# 5. Transitive import-linter Airplane Test when package files change
+if [ "$src_touched" -eq 1 ]; then
+    lint_imports_bin="$(resolve_tool lint-imports)"
+    if [ -z "$lint_imports_bin" ]; then
+        echo "[pre-commit] lint-imports not found — cannot run ONT-CORE-R001 gate" >&2
+        status=1
+    else
+        echo "[pre-commit] lint-imports → ONT-CORE-R001"
+        PYTHONPATH="$repo_root/src" "$lint_imports_bin" "$repo_root/.importlinter" || status=1
+    fi
+fi
+
+exit "$status"

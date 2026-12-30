@@ -1,0 +1,28 @@
+{
+  "name": "ontology-toolkit",
+  "owner": {
+    "name": "ontology-toolkit"
+  },
+  "metadata": {
+    "description": "Self-contained current-state ontology, drift sensor, BFS/TLC formal verifier, and 1D Atlas plugins",
+    "version": "0.1.0"
+  },
+  "plugins": [
+    {
+      "name": "ontology",
+      "source": "./plugin/ontology",
+      "version": "0.1.0",
+      "license": "MIT",
+      "category": "development",
+      "description": "Read and verify profile (--mode implementation, 6 frozen tools) for day-to-day coding sessions and autonomous workers."
+    },
+    {
+      "name": "ontology-architect",
+      "source": "./plugin/ontology-architect",
+      "version": "0.1.0",
+      "license": "MIT",
+      "category": "architecture",
+      "description": "Full elicitation and governance profile (--mode elicitation, 11 tools) for brownfield bootstrapping, specification grilling, and drift triage."
+    }
+  ]
+}

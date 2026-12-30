@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ontologies in AI &amp; MCP Tool Blueprint for Software Factories</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+.chart-container {
+  position: relative;
+  width: 100%;
+  max-width: 650px;
+  margin-left: auto;
+  margin-right: auto;
+  height: 300px;
+  max-height: 380px;
+}
+@media (min-width: 768px) {
+  .chart-container {
+    height: 340px;
+  }
+}
+body {
+  background-color: #faf8f5;
+  color: #1f2933;
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+.nav-btn.active {
+  background-color: #1f2933;
+  color: #faf8f5;
+}
+.card-surface {
+  background-color: #ffffff;
+  border: 1px solid #e7e2d9;
+}
+.node-btn.selected {
+  border-color: #0f766e;
+  background-color: #f0fdfa;
+  box-shadow: 0 4px 12px rgba(15, 118, 110, 0.12);
+}
+</style>
+</head>
+<body class="antialiased overflow-x-hidden">
+<div class="bg-[#1f2933] text-[#e4e7eb] text-xs border-b border-[#323f4b]">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-2">
+      <span class="px-2 py-0.5 rounded bg-[#0f766e] text-white font-bold tracking-wide uppercase text-[0.75rem]">Mockup Suite</span>
+      <span class="text-[#cbd2d9]">Software Factory Ontology Toolkit</span>
+    </div>
+    <div class="flex flex-wrap items-center gap-4">
+      <a href="../index.html" class="text-[#cbd2d9] hover:text-white transition-colors">Toolkit Hub</a>
+      <a href="../mocks/user-journeys.html" class="text-[#cbd2d9] hover:text-white transition-colors">0. User Journeys</a>
+      <a href="../mocks/ontology-visualizer.html" class="text-[#cbd2d9] hover:text-white transition-colors">1. Ontology Visualizer Dashboard</a>
+      <a href="../mocks/mcp-workbench.html" class="text-[#cbd2d9] hover:text-white transition-colors">2. MCP &amp; Governance Workbench</a>
+      <a href="architecture-explorer.html" class="text-[#5eead4] font-semibold">Initial Research Doc</a>
+    </div>
+  </div>
+</div>
+<!-- Chosen Palette: Warm Stone & Deep Teal (Ground: #faf8f5, Surface: #ffffff, Border: #e7e2d9, Primary Text: #1f2933, Accent: #0f766e Teal, Secondary Accent: #b45309 Amber) -->
+<!-- Application Structure Plan: Designed as a modular, tab-based interactive knowledge hub tailored to an engineer building an MCP-based ontology harness for a software factory. Instead of mirroring a linear essay, it separates exploration into 5 task-oriented views: (1) Overview & Tradeoffs (executive framing and quantitative impact charts), (2) Industry Leaders (filterable architectural benchmarks from Palantir, Microsoft, Neo4j, etc.), (3) MCP Tool Blueprint (interactive pure-HTML architecture diagram for Extraction, Building/Governance, and Design/Implementation Runtime with inspectable MCP tool schemas), (4) Boons, Pains & Unknowns (risk-mitigation matrix and failure modes), and (5) Roadmap & Stack (phased rollout checklist and paradigm selector). This structure lets the user jump directly from high-level strategy to concrete MCP tool schemas. -->
+<!-- Visualization & Content Choices:
+1. RAG vs Ontology vs Hybrid Impact Chart -> Goal: Compare -> Bar Chart (Chart.js Canvas) -> Interactive metric toggle -> Visually shows precision, drift resilience, and maintenance overhead -> Chart.js (NO SVG).
+2. Ontology Approach Radar -> Goal: Compare -> Radar Chart (Chart.js Canvas) -> Interactive paradigm selector (Lightweight LPG, OWL/RDF, Code-First AST Graph) -> Helps decide schema strictness -> Chart.js (NO SVG).
+3. MCP Architecture Flow -> Goal: Organize -> Interactive HTML/CSS/Tailwind Node Diagram -> Click nodes to inspect MCP tool definitions & JSON payloads -> Pure HTML/CSS (NO SVG/Mermaid).
+4. Pain vs Mitigation Matrix -> Goal: Inform/Organize -> Filterable HTML Grid + Severity Bars -> Filter by lifecycle phase (Extraction, Governance, Runtime) -> Pure HTML/JS.
+5. Phased Roadmap -> Goal: Change/Plan -> Interactive Checkable Stepper -> Tracks progress and dynamically shows phase deliverables -> Pure HTML/JS. -->
+<!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+<header class="sticky top-0 z-30 border-b border-[#e7e2d9] bg-[#faf8f5]/95 backdrop-blur-sm">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+    <div>
+      <div class="flex items-center gap-2">
+        <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-[#0f766e] text-white font-bold text-sm">&#x2B21;</span>
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-[#1f2933]">Ontology MCP Harness Explorer</h1>
+      </div>
+      <p class="text-xs sm:text-sm text-[#52606d] mt-0.5">Architectural research, industry benchmarks, and MCP tool design for AI software factories.</p>
+    </div>
+    <nav class="flex flex-wrap gap-1.5" aria-label="Main sections">
+      <button onclick="switchTab('overview')" id="tab-overview" class="nav-btn active px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors border border-[#e7e2d9]">Overview</button>
+      <button onclick="switchTab('leaders')" id="tab-leaders" class="nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors border border-[#e7e2d9] bg-white text-[#3e4c59] hover:bg-[#f1ede6]">Industry Leaders</button>
+      <button onclick="switchTab('blueprint')" id="tab-blueprint" class="nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors border border-[#e7e2d9] bg-white text-[#3e4c59] hover:bg-[#f1ede6]">MCP Blueprint</button>
+      <button onclick="switchTab('risks')" id="tab-risks" class="nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors border border-[#e7e2d9] bg-white text-[#3e4c59] hover:bg-[#f1ede6]">Boons &amp; Pains</button>
+      <button onclick="switchTab('roadmap')" id="tab-roadmap" class="nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors border border-[#e7e2d9] bg-white text-[#3e4c59] hover:bg-[#f1ede6]">Roadmap</button>
+    </nav>
+  </div>
+</header>
+
+<main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-10">
+
+  <section id="section-overview" class="tab-section space-y-8">
+    <div class="card-surface rounded-2xl p-6 sm:p-8 shadow-sm">
+      <span class="text-xs font-semibold uppercase tracking-wider text-[#0f766e]">Executive Synthesis</span>
+      <h2 class="text-2xl sm:text-3xl font-bold mt-1 text-[#1f2933]">Why Ontologies Matter in an AI Software Factory</h2>
+      <p class="text-[#3e4c59] mt-3 leading-relaxed max-w-4xl">
+        This overview establishes the foundational shift from flat vector retrieval (standard RAG) to ontology-grounded agentic workflows. In a software factory, coding agents fail most often not because they cannot write syntax, but because they lack a shared, enforceable mental model of domain entities, service boundaries, invariants, and architectural decisions scattered across code, docs, and Slack. Interact with the charts below to compare retrieval paradigms and evaluate ontology strictness levels.
+      </p>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
+        <div class="p-4 rounded-xl bg-[#faf8f5] border border-[#e7e2d9]">
+          <div class="text-xs font-medium text-[#52606d]">Core Shift</div>
+          <div class="text-lg font-bold text-[#1f2933] mt-1">Chunks &#x2192; Semantics</div>
+          <div class="text-xs text-[#616e7c] mt-1">Explicit typed entities, relations, and invariants instead of cosine similarity alone.</div>
+        </div>
+        <div class="p-4 rounded-xl bg-[#faf8f5] border border-[#e7e2d9]">
+          <div class="text-xs font-medium text-[#52606d]">Highest Leverage</div>
+          <div class="text-lg font-bold text-[#0f766e] mt-1">Cross-Repo Context</div>
+          <div class="text-xs text-[#616e7c] mt-1">Connects Slack decisions, PRDs, API schemas, and DB models into one queryable graph.</div>
+        </div>
+        <div class="p-4 rounded-xl bg-[#faf8f5] border border-[#e7e2d9]">
+          <div class="text-xs font-medium text-[#52606d]">#1 Failure Mode</div>
+          <div class="text-lg font-bold text-[#b45309] mt-1">Ontology Drift</div>
+          <div class="text-xs text-[#616e7c] mt-1">Static graphs decay within weeks unless anchored to CI/CD and code ASTs.</div>
+        </div>
+        <div class="p-4 rounded-xl bg-[#faf8f5] border border-[#e7e2d9]">
+          <div class="text-xs font-medium text-[#52606d]">Recommended Pattern</div>
+          <div class="text-lg font-bold text-[#1f2933] mt-1">MCP + Hybrid Graph</div>
+          <div class="text-xs text-[#616e7c] mt-1">Lightweight Property Graph (LPG) + JSON Schema contracts exposed as MCP tools.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="card-surface rounded-2xl p-6 shadow-sm flex flex-col">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+          <div>
+            <h3 class="text-lg font-bold text-[#1f2933]">Retrieval &amp; Context Paradigm Comparison</h3>
+            <p class="text-xs text-[#52606d]">Relative performance across software factory tasks (illustrative synthesis score, 0–100).</p>
+          </div>
+          <select id="metricViewSelect" onchange="updateComparisonChart()" class="text-xs border border-[#d6d0c4] rounded-lg px-2.5 py-1.5 bg-[#faf8f5] text-[#1f2933]">
+            <option value="all">All Metrics</option>
+            <option value="design">Design &amp; Planning Focus</option>
+            <option value="maintenance">Cost &amp; Maintenance Focus</option>
+          </select>
+        </div>
+        <div class="chart-container flex-1">
+          <canvas id="comparisonChart"></canvas>
+        </div>
+        <p class="text-xs text-[#616e7c] mt-3 border-t border-[#f0ebe1] pt-3">
+          <strong>Key Takeaway:</strong> Combining vector search with a lightweight ontology (Hybrid) captures nearly all the multi-hop reasoning gains of heavy formal graphs without the extreme maintenance burden of full OWL/RDF reasoning engines.
+        </p>
+      </div>
+
+      <div class="card-surface rounded-2xl p-6 shadow-sm flex flex-col">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+          <div>
+            <h3 class="text-lg font-bold text-[#1f2933]">Ontology Strictness Tradeoff Profile</h3>
+            <p class="text-xs text-[#52606d]">Select a paradigm to inspect its architectural tradeoffs for your harness.</p>
+          </div>
+          <select id="paradigmSelect" onchange="updateRadarChart()" class="text-xs border border-[#d6d0c4] rounded-lg px-2.5 py-1.5 bg-[#faf8f5] text-[#1f2933]">
+            <option value="lpg">Lightweight LPG + Pydantic (Recommended)</option>
+            <option value="owl">Formal OWL / RDF / SHACL</option>
+            <option value="ast">Pure Code-AST Graph</option>
+          </select>
+        </div>
+        <div class="chart-container flex-1">
+          <canvas id="radarChart"></canvas>
+        </div>
+        <div id="paradigmNote" class="text-xs text-[#3e4c59] mt-3 border-t border-[#f0ebe1] pt-3 bg-[#f0fdfa] p-3 rounded-lg">
+          <strong>Lightweight LPG + Pydantic:</strong> Sweet spot for software factories. Fast iteration, easy LLM tool-calling, native JSON serialization, and enforces core structural rules via code schemas without requiring SPARQL or description-logic PhDs.
+        </div>
+      </div>
+    </div>
+
+    <div class="card-surface rounded-2xl p-6 shadow-sm">
+      <h3 class="text-lg font-bold text-[#1f2933]">Core Glossary: Clearing the "Unknown Unknowns"</h3>
+      <p class="text-sm text-[#52606d] mt-1">Four distinct concepts are routinely conflated in AI ontology discussions. Separating them early prevents over-engineering.</p>
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mt-4">
+        <div class="p-4 rounded-xl border border-[#e7e2d9] bg-[#faf8f5]">
+          <div class="text-xs font-bold text-[#0f766e] uppercase">1. Taxonomy</div>
+          <p class="text-xs text-[#3e4c59] mt-1.5 leading-relaxed">A strict tree/hierarchy (<em>is-a</em>). Example: <code class="bg-white px-1 rounded">PaymentEvent</code> is a <code class="bg-white px-1 rounded">DomainEvent</code>. Easy to extract, limited expressive power.</p>
+        </div>
+        <div class="p-4 rounded-xl border border-[#e7e2d9] bg-[#faf8f5]">
+          <div class="text-xs font-bold text-[#0f766e] uppercase">2. Ontology (TBox)</div>
+          <p class="text-xs text-[#3e4c59] mt-1.5 leading-relaxed">The <strong>schema/rules</strong>: entity types, allowed relationships, cardinality, and invariants (e.g., an <code class="bg-white px-1 rounded">Order</code> must reference one <code class="bg-white px-1 rounded">Customer</code>). Analogous to your DDL/types.</p>
+        </div>
+        <div class="p-4 rounded-xl border border-[#e7e2d9] bg-[#faf8f5]">
+          <div class="text-xs font-bold text-[#0f766e] uppercase">3. Knowledge Graph (ABox)</div>
+          <p class="text-xs text-[#3e4c59] mt-1.5 leading-relaxed">The <strong>instances</strong> populated inside the ontology. Example: <code class="bg-white px-1 rounded">billing-svc</code> owns <code class="bg-white px-1 rounded">POST /invoices</code> as decided in <code class="bg-white px-1 rounded">#arch-2026</code>.</p>
+        </div>
+        <div class="p-4 rounded-xl border border-[#e7e2d9] bg-[#faf8f5]">
+          <div class="text-xs font-bold text-[#0f766e] uppercase">4. Action Semantics</div>
+          <p class="text-xs text-[#3e4c59] mt-1.5 leading-relaxed">What Palantir pioneered: binding <strong>verbs/functions</strong> directly to ontology objects so agents know not just what exists, but what legal operations exist.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="section-leaders" class="tab-section hidden space-y-6">
+    <div class="card-surface rounded-2xl p-6 sm:p-8 shadow-sm">
+      <span class="text-xs font-semibold uppercase tracking-wider text-[#0f766e]">Competitive &amp; Architectural Benchmarks</span>
+      <h2 class="text-2xl sm:text-3xl font-bold mt-1 text-[#1f2933]">What Industry Leaders Actually Do</h2>
+      <p class="text-[#3e4c59] mt-3 leading-relaxed max-w-4xl">
+        This section distills how major platforms operationalize ontologies in AI. Filter by focus area to inspect each leader's core pattern, what they deliberately avoid, and the specific lesson you should steal for your software factory MCP tool.
+      </p>
+      <div class="flex flex-wrap gap-2 mt-5">
+        <button onclick="filterLeaders('all')" class="leader-filter px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#1f2933] text-white" data-filter="all">All Leaders</button>
+        <button onclick="filterLeaders('action')" class="leader-filter px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#faf8f5] border border-[#e7e2d9] text-[#3e4c59]" data-filter="action">Action &amp; Operational</button>
+        <button onclick="filterLeaders('extraction')" class="leader-filter px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#faf8f5] border border-[#e7e2d9] text-[#3e4c59]" data-filter="extraction">LLM Extraction / GraphRAG</button>
+        <button onclick="filterLeaders('metadata')" class="leader-filter px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#faf8f5] border border-[#e7e2d9] text-[#3e4c59]" data-filter="metadata">Data &amp; Metadata Catalog</button>
+      </div>
+    </div>
+
+    <div id="leadersGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+  </section>
+
+  <section id="section-blueprint" class="tab-section hidden space-y-6">
+    <div class="card-surface rounded-2xl p-6 sm:p-8 shadow-sm">
+      <span class="text-xs font-semibold uppercase tracking-wider text-[#0f766e]">System Architecture</span>
+      <h2 class="text-2xl sm:text-3xl font-bold mt-1 text-[#1f2933]">Your Two-Component MCP Tool Blueprint</h2>
+      <p class="text-[#3e4c59] mt-3 leading-relaxed max-w-4xl">
+        Below is a concrete architecture tailored for a software factory harness using the Model Context Protocol (MCP). It separates <strong>Component A (Multi-Source Extractor)</strong>, <strong>Component B (Ontology Builder &amp; Governance)</strong>, and the <strong>Runtime Harness Integration</strong> used during design and implementation. Click any node in the interactive diagram to inspect its responsibilities, MCP tool signatures, and key guardrails.
+      </p>
+
+      <div class="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div class="lg:col-span-7 space-y-4">
+          <div class="p-4 rounded-xl bg-[#faf8f5] border border-[#e7e2d9]">
+            <div class="text-xs font-bold uppercase tracking-wider text-[#52606d] mb-3">1. Ingestion Sources</div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <button onclick="selectNode('sources')" id="node-sources" class="node-btn p-3 rounded-lg border border-[#d6d0c4] bg-white text-center transition-all">
+                <div class="text-base">&#x1F4BB;</div>
+                <div class="text-xs font-semibold mt-1">Code &amp; ASTs</div>
+              </button>
+              <button onclick="selectNode('sources')" class="node-btn p-3 rounded-lg border border-[#d6d0c4] bg-white text-center transition-all">
+                <div class="text-base">&#x1F4D8;</div>
+                <div class="text-xs font-semibold mt-1">Docs / ADRs</div>
+              </button>
+              <button onclick="selectNode('sources')" class="node-btn p-3 rounded-lg border border-[#d6d0c4] bg-white text-center transition-all">
+                <div class="text-base">&#x1F4AC;</div>
+                <div class="text-xs font-semibold mt-1">Slack Threads</div>
+              </button>
+              <button onclick="selectNode('sources')" class="node-btn p-3 rounded-lg border border-[#d6d0c4] bg-white text-center transition-all">
+                <div class="text-base">&#x1F5C4;</div>
+                <div class="text-xs font-semibold mt-1">APIs / DB DDL</div>
+              </button>
+            </div>
+          </div>
+
+          <div class="flex justify-center text-[#0f766e] font-bold text-lg">&#x2193;</div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <button onclick="selectNode('extractor')" id="node-extractor" class="node-btn p-4 rounded-xl border-2 border-[#d6d0c4] bg-white text-left transition-all">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase text-[#0f766e]">Component A</span>
+                <span class="text-[0.75rem] px-2 py-0.5 rounded bg-[#f0fdfa] text-[#0f766e] font-semibold">MCP Server</span>
+              </div>
+              <div class="text-base font-bold text-[#1f2933] mt-1">Ontology Extractor</div>
+              <p class="text-xs text-[#52606d] mt-1">Deterministic AST parsers + LLM triplet extraction + provenance &amp; confidence scoring.</p>
+            </button>
+
+            <button onclick="selectNode('builder')" id="node-builder" class="node-btn p-4 rounded-xl border-2 border-[#d6d0c4] bg-white text-left transition-all">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase text-[#b45309]">Component B</span>
+                <span class="text-[0.75rem] px-2 py-0.5 rounded bg-[#fffbeb] text-[#b45309] font-semibold">MCP Server</span>
+              </div>
+              <div class="text-base font-bold text-[#1f2933] mt-1">Ontology Builder &amp; Governor</div>
+              <p class="text-xs text-[#52606d] mt-1">Entity resolution, conflict detection, human-in-the-loop PR approval, versioned schema store.</p>
+            </button>
+          </div>
+
+          <div class="flex justify-center text-[#0f766e] font-bold text-lg">&#x2193;</div>
+
+          <button onclick="selectNode('store')" id="node-store" class="node-btn w-full p-4 rounded-xl border-2 border-[#d6d0c4] bg-white text-left transition-all">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase text-[#52606d]">Hybrid Memory Layer</span>
+              <span class="text-[0.75rem] px-2 py-0.5 rounded bg-[#f1ede6] text-[#3e4c59] font-semibold">Git + Graph + Vector</span>
+            </div>
+            <div class="text-base font-bold text-[#1f2933] mt-1">Versioned Ontology Store (TBox YAML + ABox Graph + Embeddings)</div>
+            <p class="text-xs text-[#52606d] mt-1">Every node carries <code class="bg-[#faf8f5] px-1 rounded">source_uri</code>, <code class="bg-[#faf8f5] px-1 rounded">commit_sha</code>, <code class="bg-[#faf8f5] px-1 rounded">timestamp</code>, and <code class="bg-[#faf8f5] px-1 rounded">confidence</code>.</p>
+          </button>
+
+          <div class="flex justify-center text-[#0f766e] font-bold text-lg">&#x2193;</div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <button onclick="selectNode('design')" id="node-design" class="node-btn p-4 rounded-xl border-2 border-[#d6d0c4] bg-white text-left transition-all">
+              <div class="text-xs font-bold uppercase text-[#0f766e]">Harness Phase 1</div>
+              <div class="text-base font-bold text-[#1f2933] mt-1">Design &amp; Spec Mode</div>
+              <p class="text-xs text-[#52606d] mt-1">Subgraph slicing, blast-radius analysis, invariant checks, and ADR conflict detection.</p>
+            </button>
+
+            <button onclick="selectNode('implement')" id="node-implement" class="node-btn p-4 rounded-xl border-2 border-[#d6d0c4] bg-white text-left transition-all">
+              <div class="text-xs font-bold uppercase text-[#0f766e]">Harness Phase 2</div>
+              <div class="text-base font-bold text-[#1f2933] mt-1">Implementation &amp; CI Mode</div>
+              <p class="text-xs text-[#52606d] mt-1">Contract-first code generation, naming enforcement, and post-PR ontology diff checks.</p>
+            </button>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5">
+          <div id="nodeInspector" class="p-6 rounded-xl bg-[#faf8f5] border border-[#e7e2d9] sticky top-28 space-y-4">
+            <div class="text-xs font-semibold uppercase tracking-wider text-[#0f766e]" id="inspectorBadge">Selected Component</div>
+            <h3 class="text-xl font-bold text-[#1f2933]" id="inspectorTitle">Ontology Extractor (Component A)</h3>
+            <p class="text-sm text-[#3e4c59] leading-relaxed" id="inspectorDesc"></p>
+            <div>
+              <div class="text-xs font-bold uppercase text-[#52606d] mb-2">Proposed MCP Tool Signatures</div>
+              <pre id="inspectorCode" class="bg-[#1f2933] text-[#e4e7eb] text-[0.8125rem] leading-relaxed p-3.5 rounded-lg overflow-x-auto"></pre>
+            </div>
+            <div>
+              <div class="text-xs font-bold uppercase text-[#b45309] mb-1">Critical Guardrail</div>
+              <p id="inspectorGuardrail" class="text-xs text-[#3e4c59] bg-[#fffbeb] border border-[#fde68a] p-3 rounded-lg"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="section-risks" class="tab-section hidden space-y-6">
+    <div class="card-surface rounded-2xl p-6 sm:p-8 shadow-sm">
+      <span class="text-xs font-semibold uppercase tracking-wider text-[#0f766e]">Field Reality Check</span>
+      <h2 class="text-2xl sm:text-3xl font-bold mt-1 text-[#1f2933]">Boons, Pains &amp; The "Unknown Unknowns"</h2>
+      <p class="text-[#3e4c59] mt-3 leading-relaxed max-w-4xl">
+        Most ontology projects in AI fail silently due to maintenance friction and entity resolution errors rather than model limitations. Use the phase filter below to inspect the real-world pains, why they happen in software factories, and the concrete architectural mitigations.
+      </p>
+      <div class="flex flex-wrap gap-2 mt-5">
+        <button onclick="filterRisks('all')" class="risk-filter px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#1f2933] text-white" data-filter="all">All Phases</button>
+        <button onclick="filterRisks('extraction')" class="risk-filter px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#faf8f5] border border-[#e7e2d9] text-[#3e4c59]" data-filter="extraction">Extraction</button>
+        <button onclick="filterRisks('governance')" class="risk-filter px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#faf8f5] border border-[#e7e2d9] text-[#3e4c59]" data-filter="governance">Governance &amp; Drift</button>
+        <button onclick="filterRisks('runtime')" class="risk-filter px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#faf8f5] border border-[#e7e2d9] text-[#3e4c59]" data-filter="runtime">Agent Runtime</button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div class="card-surface rounded-2xl p-6 shadow-sm">
+        <h3 class="text-lg font-bold text-[#0f766e]">Key Boons (When It Works)</h3>
+        <ul class="mt-4 space-y-3 text-sm text-[#3e4c59]">
+          <li class="flex gap-2.5"><span class="text-[#0f766e] font-bold">&#x2713;</span><span><strong>Eliminates Glossary Drift:</strong> Agents stop inventing 3 names for the same entity (e.g., <em>Account</em> vs <em>Tenant</em> vs <em>Org</em>) across microservices.</span></li>
+          <li class="flex gap-2.5"><span class="text-[#0f766e] font-bold">&#x2713;</span><span><strong>Blast-Radius Reasoning:</strong> One graph query reveals every endpoint, event topic, and doc impacted by a schema change before coding begins.</span></li>
+          <li class="flex gap-2.5"><span class="text-[#0f766e] font-bold">&#x2713;</span><span><strong>Deterministic Guardrails:</strong> Invariants expressed in the ontology become automated PR checks instead of wishful prompt instructions.</span></li>
+          <li class="flex gap-2.5"><span class="text-[#0f766e] font-bold">&#x2713;</span><span><strong>Smaller, Higher-Signal Prompts:</strong> Injecting a compact 1-hop or 2-hop subgraph cuts token noise dramatically compared to dumping 20 RAG chunks.</span></li>
+        </ul>
+      </div>
+      <div class="card-surface rounded-2xl p-6 shadow-sm">
+        <h3 class="text-lg font-bold text-[#b45309]">The Hard Truths (What Nobody Warns You About)</h3>
+        <ul class="mt-4 space-y-3 text-sm text-[#3e4c59]">
+          <li class="flex gap-2.5"><span class="text-[#b45309] font-bold">&#x26A0;</span><span><strong>Entity Resolution is 60% of the Work:</strong> Deduplicating <code class="bg-[#faf8f5] px-1 rounded">auth-svc</code>, <code class="bg-[#faf8f5] px-1 rounded">@org/auth</code>, and "the login service" from Slack breaks naive LLM extractors.</span></li>
+          <li class="flex gap-2.5"><span class="text-[#b45309] font-bold">&#x26A0;</span><span><strong>Slack is Noisy &amp; Ephemeral:</strong> Brainstorming looks identical to final decisions to an LLM. Require decision-status tagging or emoji/ADR promotion rules.</span></li>
+          <li class="flex gap-2.5"><span class="text-[#b45309] font-bold">&#x26A0;</span><span><strong>Bi-Temporal Reality:</strong> "What was true in Q1?" differs from "What is true on <code class="bg-[#faf8f5] px-1 rounded">main</code> today?" Always store <code class="bg-[#faf8f5] px-1 rounded">valid_from</code> and <code class="bg-[#faf8f5] px-1 rounded">superseded_by</code>.</span></li>
+          <li class="flex gap-2.5"><span class="text-[#b45309] font-bold">&#x26A0;</span><span><strong>Over-Modeling Paralysis:</strong> Starting with OWL/RDF formalisms slows teams to a crawl. Start with 8–12 core node types in YAML and expand only when an agent fails.</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <div id="risksGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+  </section>
+
+  <section id="section-roadmap" class="tab-section hidden space-y-6">
+    <div class="card-surface rounded-2xl p-6 sm:p-8 shadow-sm">
+      <span class="text-xs font-semibold uppercase tracking-wider text-[#0f766e]">Execution Plan</span>
+      <h2 class="text-2xl sm:text-3xl font-bold mt-1 text-[#1f2933]">Phased Roadmap &amp; Recommended Tech Stack</h2>
+      <p class="text-[#3e4c59] mt-3 leading-relaxed max-w-4xl">
+        Avoid building a monolithic ontology platform on day one. Follow this four-phase rollout to prove value inside your software factory within weeks. Check off milestones as you plan your build—the progress indicator updates automatically.
+      </p>
+      <div class="mt-5">
+        <div class="flex items-center justify-between text-xs font-semibold text-[#3e4c59] mb-1.5">
+          <span>Planning Readiness Progress</span>
+          <span id="progressText">0 / 12 checkpoints selected</span>
+        </div>
+        <div class="w-full h-2.5 bg-[#e7e2d9] rounded-full overflow-hidden">
+          <div id="progressBar" class="h-full bg-[#0f766e] transition-all duration-300" style="width: 0%;"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="roadmapGrid" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+
+    <div class="card-surface rounded-2xl p-6 shadow-sm">
+      <h3 class="text-lg font-bold text-[#1f2933]">Pragmatic Tech Stack Recommendations</h3>
+      <p class="text-xs text-[#52606d] mt-1">Low-friction components optimized for MCP integration and local/CI execution.</p>
+      <div class="overflow-x-auto mt-4">
+        <table class="w-full text-left text-xs sm:text-sm border-collapse">
+          <thead>
+            <tr class="border-b border-[#e7e2d9] text-[#52606d]">
+              <th class="py-2.5 pr-4 font-semibold">Layer</th>
+              <th class="py-2.5 pr-4 font-semibold">Start Simple (MVP)</th>
+              <th class="py-2.5 pr-4 font-semibold">Scale-Up (Production)</th>
+              <th class="py-2.5 font-semibold">Why This Choice</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[#f0ebe1] text-[#3e4c59]">
+            <tr>
+              <td class="py-3 pr-4 font-semibold text-[#1f2933]">TBox (Ontology Schema)</td>
+              <td class="py-3 pr-4">YAML / Pydantic / LinkML</td>
+              <td class="py-3 pr-4">LinkML + JSON Schema validation in CI</td>
+              <td class="py-3">Git-diffable, PR-reviewable, zero SPARQL learning curve.</td>
+            </tr>
+            <tr>
+              <td class="py-3 pr-4 font-semibold text-[#1f2933]">ABox (Graph Store)</td>
+              <td class="py-3 pr-4">KuzuDB or SQLite + NetworkX</td>
+              <td class="py-3 pr-4">Neo4j, FalkorDB, or Postgres + pgvector/AGE</td>
+              <td class="py-3">Embedded first keeps local dev &amp; agent harnesses fast.</td>
+            </tr>
+            <tr>
+              <td class="py-3 pr-4 font-semibold text-[#1f2933]">Code Extraction</td>
+              <td class="py-3 pr-4">tree-sitter + OpenAPI/Protobuf parsers</td>
+              <td class="py-3 pr-4">tree-sitter + SCIP/LSIF indexers</td>
+              <td class="py-3">Deterministic parsing beats LLMs for exact symbols &amp; imports.</td>
+            </tr>
+            <tr>
+              <td class="py-3 pr-4 font-semibold text-[#1f2933]">Doc/Slack Extraction</td>
+              <td class="py-3 pr-4">Structured-output LLM + Zod/Pydantic</td>
+              <td class="py-3 pr-4">Graphiti (bi-temporal) or custom batch pipeline</td>
+              <td class="py-3">Constraining extraction to TBox types stops schema explosion.</td>
+            </tr>
+            <tr>
+              <td class="py-3 pr-4 font-semibold text-[#1f2933]">MCP Interface</td>
+              <td class="py-3 pr-4">FastMCP (Python) or MCP TS SDK</td>
+              <td class="py-3 pr-4">Stateless read MCP + PR-gated write MCP</td>
+              <td class="py-3">Separating read from mutation protects ontology integrity.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+const leadersData = [
+  {
+    name: "Palantir Foundry & AIP",
+    category: "action",
+    badge: "Action & Operational",
+    pattern: "Object-centric Ontology uniting Data (Nouns), Logic/Functions (Verbs), and Action Types with strict RBAC.",
+    avoids: "Read-only knowledge graphs disconnected from real execution.",
+    lesson: "Bind allowed agent actions/commands directly to entity types so your coding agent knows both structure and legal mutations."
+  },
+  {
+    name: "Microsoft GraphRAG",
+    category: "extraction",
+    badge: "LLM Extraction / GraphRAG",
+    pattern: "Extracts entity/relation graphs from unstructured text, runs Leiden community detection, and creates hierarchical summaries.",
+    avoids: "Manual upfront ontology authoring for messy corpora.",
+    lesson: "Great for global 'what are the themes across 10k docs?' queries, but expensive to index incrementally on every commit."
+  },
+  {
+    name: "Zep / Graphiti",
+    category: "extraction",
+    badge: "Temporal Knowledge Graph",
+    pattern: "Bi-temporal memory graph tracking when facts became true vs. when they were ingested, gracefully superseding stale facts.",
+    avoids: "Destructive overwrites that lose architectural decision history.",
+    lesson: "Essential for Slack/ADR extraction: track valid_from and superseded_by so agents never code against an outdated decision."
+  },
+  {
+    name: "LinkedIn DataHub / OpenMetadata",
+    category: "metadata",
+    badge: "Metadata & Lineage",
+    pattern: "Typed metadata graphs with column-level lineage, ownership, and automated CI/CD ingestion hooks.",
+    avoids: "Unowned, manual wikis that decay immediately.",
+    lesson: "Anchor your ontology to automated CI/CD events and assign explicit repo/team owners to every domain entity."
+  },
+  {
+    name: "Sourcegraph / SCIP Code Graphs",
+    category: "metadata",
+    badge: "Code Semantics",
+    pattern: "Compiler-grade deterministic symbol graphs (definitions, references, call chains) across multi-repo estates.",
+    avoids: "Asking LLMs to guess imports or class hierarchies from raw text.",
+    lesson: "Use deterministic parsers (AST/SCIP/OpenAPI) as the ground truth backbone, and layer LLM-extracted Slack/doc context on top."
+  },
+  {
+    name: "Neo4j + LangChain/LlamaIndex",
+    category: "extraction",
+    badge: "Hybrid LPG + Vector",
+    pattern: "Labeled Property Graph paired with vector embeddings for hybrid retrieval (vector entry point + graph neighborhood expansion).",
+    avoids: "Forcing every agent query into brittle raw Cypher generation.",
+    lesson: "Expose high-level parameterized MCP tools (get_entity_context, trace_dependencies) instead of raw graph query tools."
+  }
+];
+
+const nodeDetails = {
+  sources: {
+    badge: "Input Layer",
+    title: "Multi-Source Evidence Streams",
+    desc: "Software factory truth lives in two tiers: high-certainty structured artifacts (code ASTs, OpenAPI, DB migrations, Protobufs) and lower-certainty unstructured context (ADRs, PRDs, Slack threads, PR reviews). Never treat them with equal authority.",
+    code: `// Provenance envelope attached to every extracted fact
+{
+  "source_type": "slack" | "adr" | "code_ast" | "openapi",
+  "source_uri": "slack://C01ABC/p1735492",
+  "author": "@alice",
+  "timestamp": "2026-12-10T18:22:00Z",
+  "authority_tier": 0.65, // code_ast = 1.0, slack = 0.5-0.7
+  "status": "proposed" | "accepted" | "superseded"
+}`,
+    guardrail: "Assign explicit source authority precedence: Code/DDL > Accepted ADR > PRD > Slack Thread. When Slack contradicts code, flag a conflict instead of silently overwriting."
+  },
+  extractor: {
+    badge: "Component A — MCP Server",
+    title: "Ontology Extractor",
+    desc: "Pulls candidate entities, relations, and invariants out of repos, docs, and Slack. Uses deterministic parsers first (tree-sitter, OpenAPI, SQL DDL), then constrained LLM structured extraction strictly validated against the current TBox schema.",
+    code: `// MCP Tools (Read/Propose Only)
+extract_from_repo(repo_path, commit_sha)
+  -> { candidates[], checksum, deterministic: true }
+
+extract_from_unstructured(source_uri, text, tbox_version)
+  -> { entities[], relations[], new_term_proposals[], confidence }
+
+diff_extraction(source_uri, baseline_graph_ref)
+  -> { added[], modified[], deprecated[], conflicts[] }`,
+    guardrail: "Never let the extractor write directly to the production ontology. It emits candidate proposals with verbatim quotes and confidence scores."
+  },
+  builder: {
+    badge: "Component B — MCP Server",
+    title: "Ontology Builder & Governor",
+    desc: "Manages the canonical TBox (schema rules) and merges approved ABox facts. Performs fuzzy + embedding-based entity resolution, detects naming collisions and cycles, and opens Git PRs for schema changes.",
+    code: `// MCP Tools (Governance & Mutation)
+propose_schema_update(entity_type, properties, rationale)
+  -> { pr_url, impact_preview, breaking_changes[] }
+
+resolve_entity_alias(raw_term, context_snippet)
+  -> { canonical_id, similarity, needs_human_review }
+
+detect_contradictions(candidate_batch_id)
+  -> { conflicts[{ existing, proposed, severity }] }`,
+    guardrail: "Require human-in-the-loop (or strict CI policy) approval for any TBox schema change or deprecation. Keep auto-merges strictly limited to deterministic code AST updates."
+  },
+  store: {
+    badge: "Hybrid Memory Layer",
+    title: "Versioned Ontology Store",
+    desc: "Stores the schema (TBox) as Git-versioned YAML/LinkML alongside a fast embedded or networked Property Graph (ABox) and vector index. Supports bi-temporal queries so agents can inspect historical vs. current state.",
+    code: `// Canonical Entity Example (YAML / LinkML style)
+entity: Invoice
+  owner: billing-team
+  aliases: ["Bill", "BillingStatement"]
+  invariants:
+    - "must reference exactly 1 Customer"
+    - "status transitions: draft -> issued -> paid | void"
+  implemented_by:
+    - service://billing-api/models/invoice.ts`,
+    guardrail: "If your ontology isn't diffable in Git with a commit SHA, you won't be able to reproduce why an agent made a design decision last Tuesday."
+  },
+  design: {
+    badge: "Harness Phase 1 — Design",
+    title: "Design & Spec Mode",
+    desc: "Before an agent writes a spec or plans a feature, the harness calls compact, high-level MCP read tools to assemble a 2-hop ontology slice: exact domain terminology, owning services, upstream/downstream consumers, and relevant ADRs.",
+    code: `// Harness calls during Design/Planning
+ontology.get_domain_slice(terms=["Invoice", "Refund"], depth=2)
+  -> { glossary, entities, relations, invariants, active_adrs }
+
+ontology.check_blast_radius(entity_id="Invoice", change="add_currency")
+  -> { impacted_services[], impacted_apis[], owners_to_notify[] }`,
+    guardrail: "Always return token-budgeted compact JSON/Markdown summaries (target 500–1,500 tokens per call). Dumping raw graph JSON floods the context window."
+  },
+  implement: {
+    badge: "Harness Phase 2 — Implementation",
+    title: "Implementation & CI Mode",
+    desc: "During coding and PR review, the harness validates generated code against ontology invariants: canonical naming, allowed service boundaries, event schemas, and post-PR drift detection.",
+    code: `// Harness calls during Implementation & Review
+ontology.validate_design_contract(spec_id, changed_files[])
+  -> { violations[{ rule, file, suggestion }], passed: bool }
+
+ontology.get_action_contract(entity_id="Invoice", action="void")
+  -> { preconditions[], postconditions[], allowed_callers[] }`,
+    guardrail: "Avoid giving coding agents raw Cypher/SQL graph write tools. Constrain mutations to typed validation/proposal tools."
+  }
+};
+
+const risksData = [
+  {
+    phase: "extraction",
+    title: "Entity Duplication & Alias Sprawl",
+    severity: "High",
+    score: 90,
+    desc: "LLMs extract 'UserSvc', 'user-service', and 'Identity Service' as 3 separate nodes, fracturing graph traversal.",
+    mitigation: "Maintain an explicit aliases[] registry + blocking step using embedding similarity before creating any new node."
+  },
+  {
+    phase: "extraction",
+    title: "Hallucinated Relations from Noisy Slack",
+    severity: "High",
+    score: 82,
+    desc: "Casual brainstorming ('maybe we move billing to Kafka?') gets ingested as committed architectural fact.",
+    mitigation: "Require explicit status tags (proposed vs accepted), attach source_uri quotes, and weight Slack lower than ADRs/code."
+  },
+  {
+    phase: "governance",
+    title: "Ontology Drift & Stale Truth",
+    severity: "Critical",
+    score: 95,
+    desc: "The graph describes last quarter's architecture while code has moved on, causing agents to hallucinate dead endpoints.",
+    mitigation: "Auto-sync deterministic facts (AST/OpenAPI/DDL) on every merge to main and surface stale unverified docs via TTL flags."
+  },
+  {
+    phase: "governance",
+    title: "Schema Explosion (TBox Bloat)",
+    severity: "Medium",
+    score: 68,
+    desc: "Letting LLMs invent new entity/edge types freely produces 300 inconsistent node types in a single week.",
+    mitigation: "Freeze TBox mutations behind PR review. Start with 8–12 core types (Service, DomainEntity, Event, API, Team, ADR, Invariant)."
+  },
+  {
+    phase: "runtime",
+    title: "Context Window Bloat",
+    severity: "Medium",
+    score: 62,
+    desc: "Unbounded 3+ hop graph traversals return massive JSON blobs that degrade agent reasoning and spike token cost.",
+    mitigation: "Enforce strict max_depth=2, top-k edge filtering, and return compact Markdown/YAML summaries via MCP."
+  },
+  {
+    phase: "runtime",
+    title: "Brittle Raw Query Generation",
+    severity: "Medium",
+    score: 58,
+    desc: "Asking agents to write raw Cypher or SPARQL leads to syntax errors and silent empty result sets.",
+    mitigation: "Expose task-oriented parameterized MCP tools (get_domain_slice, check_blast_radius) instead of raw query consoles."
+  }
+];
+
+const roadmapData = [
+  {
+    phase: "Phase 1: Core TBox & Deterministic Code Graph",
+    timeline: "Weeks 1–2",
+    goal: "Anchor truth in code first with zero LLM extraction risk.",
+    items: [
+      "Define 8–12 core entity types in YAML/LinkML (Service, DomainEntity, API, Event, ADR, Team).",
+      "Parse one pilot repo using tree-sitter + OpenAPI/SQL DDL into an embedded graph (KuzuDB/SQLite).",
+      "Add Git SHA & file-line provenance to every node."
+    ]
+  },
+  {
+    phase: "Phase 2: Read-Only MCP Harness Integration",
+    timeline: "Weeks 3–4",
+    goal: "Prove design & coding agent lift before automating ingestion.",
+    items: [
+      "Ship FastMCP/TS-SDK server with get_domain_slice, search_entities, and check_blast_radius.",
+      "Integrate MCP tools into your harness's Design/Planning prompt loop.",
+      "Measure token usage and reduction in cross-service naming/API mistakes."
+    ]
+  },
+  {
+    phase: "Phase 3: Unstructured Extractor (Docs & Slack)",
+    timeline: "Weeks 5–7",
+    goal: "Layer human decisions & invariants on top of the code graph.",
+    items: [
+      "Build Component A pipeline with structured-output LLM constrained strictly to TBox types.",
+      "Add alias resolution + authority tier weighting (Code > ADR > PRD > Slack).",
+      "Emit candidate proposals as a reviewable queue/PR rather than auto-merging."
+    ]
+  },
+  {
+    phase: "Phase 4: CI Governance & Drift Prevention",
+    timeline: "Weeks 8–10",
+    goal: "Make the ontology self-sustaining in the software factory.",
+    items: [
+      "Run ontology diff checks on every PR (flag naming violations or broken invariants).",
+      "Add bi-temporal timestamps (valid_from / superseded_by) for decision history.",
+      "Track stale nodes with no recent verification and route to owning teams."
+    ]
+  }
+];
+
+let comparisonChartInstance = null;
+let radarChartInstance = null;
+
+function switchTab(tabId) {
+  document.querySelectorAll('.tab-section').forEach(el => el.classList.add('hidden'));
+  document.getElementById('section-' + tabId).classList.remove('hidden');
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    btn.classList.remove('active');
+    btn.classList.add('bg-white', 'text-[#3e4c59]');
+  });
+  const activeBtn = document.getElementById('tab-' + tabId);
+  activeBtn.classList.add('active');
+  activeBtn.classList.remove('bg-white', 'text-[#3e4c59]');
+  if (tabId === 'overview') {
+    setTimeout(() => {
+      if (comparisonChartInstance) comparisonChartInstance.resize();
+      if (radarChartInstance) radarChartInstance.resize();
+    }, 50);
+  }
+}
+
+function renderLeaders(filter = 'all') {
+  const grid = document.getElementById('leadersGrid');
+  const filtered = filter === 'all' ? leadersData : leadersData.filter(d => d.category === filter);
+  grid.innerHTML = filtered.map(l => `
+    <div class="card-surface rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+      <div>
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[0.8125rem] font-semibold uppercase tracking-wide px-2 py-0.5 rounded bg-[#f0fdfa] text-[#0f766e]">${l.badge}</span>
+        </div>
+        <h3 class="text-lg font-bold text-[#1f2933] mt-2">${l.name}</h3>
+        <p class="text-xs text-[#3e4c59] mt-2 leading-relaxed"><strong>Pattern:</strong> ${l.pattern}</p>
+        <p class="text-xs text-[#52606d] mt-2 leading-relaxed"><strong>Avoids:</strong> ${l.avoids}</p>
+      </div>
+      <div class="mt-4 pt-3 border-t border-[#f0ebe1] text-xs text-[#1f2933] bg-[#faf8f5] p-2.5 rounded-lg">
+        <strong class="text-[#b45309]">Steal This:</strong> ${l.lesson}
+      </div>
+    </div>
+  `).join('');
+}
+
+function filterLeaders(cat) {
+  document.querySelectorAll('.leader-filter').forEach(btn => {
+    const active = btn.dataset.filter === cat;
+    btn.className = active
+      ? 'leader-filter px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#1f2933] text-white'
+      : 'leader-filter px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#faf8f5] border border-[#e7e2d9] text-[#3e4c59]';
+  });
+  renderLeaders(cat);
+}
+
+function selectNode(nodeKey) {
+  document.querySelectorAll('.node-btn').forEach(b => b.classList.remove('selected'));
+  const target = document.getElementById('node-' + nodeKey);
+  if (target) target.classList.add('selected');
+  const d = nodeDetails[nodeKey];
+  document.getElementById('inspectorBadge').textContent = d.badge;
+  document.getElementById('inspectorTitle').textContent = d.title;
+  document.getElementById('inspectorDesc').textContent = d.desc;
+  document.getElementById('inspectorCode').textContent = d.code;
+  document.getElementById('inspectorGuardrail').textContent = d.guardrail;
+}
+
+function renderRisks(filter = 'all') {
+  const grid = document.getElementById('risksGrid');
+  const filtered = filter === 'all' ? risksData : risksData.filter(r => r.phase === filter);
+  grid.innerHTML = filtered.map(r => `
+    <div class="card-surface rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+      <div>
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <span class="text-[0.8125rem] font-semibold uppercase px-2 py-0.5 rounded bg-[#faf8f5] border border-[#e7e2d9] text-[#52606d]">${r.phase}</span>
+          <span class="text-[0.8125rem] font-bold ${r.score >= 80 ? 'text-[#b45309]' : 'text-[#52606d]'}">${r.severity} Risk</span>
+        </div>
+        <h4 class="text-base font-bold text-[#1f2933]">${r.title}</h4>
+        <div class="w-full h-1.5 bg-[#f0ebe1] rounded-full mt-2 overflow-hidden">
+          <div class="h-full ${r.score >= 80 ? 'bg-[#b45309]' : 'bg-[#0f766e]'}" style="width: ${r.score}%"></div>
+        </div>
+        <p class="text-xs text-[#3e4c59] mt-3 leading-relaxed">${r.desc}</p>
+      </div>
+      <div class="mt-4 pt-3 border-t border-[#f0ebe1] text-xs text-[#0f766e] bg-[#f0fdfa] p-2.5 rounded-lg">
+        <strong>Mitigation:</strong> ${r.mitigation}
+      </div>
+    </div>
+  `).join('');
+}
+
+function filterRisks(phase) {
+  document.querySelectorAll('.risk-filter').forEach(btn => {
+    const active = btn.dataset.filter === phase;
+    btn.className = active
+      ? 'risk-filter px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#1f2933] text-white'
+      : 'risk-filter px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#faf8f5] border border-[#e7e2d9] text-[#3e4c59]';
+  });
+  renderRisks(phase);
+}
+
+function renderRoadmap() {
+  const grid = document.getElementById('roadmapGrid');
+  let idCounter = 0;
+  grid.innerHTML = roadmapData.map(p => {
+    const checkboxes = p.items.map(item => {
+      const cid = 'chk-' + (++idCounter);
+      return `
+        <label for="${cid}" class="flex items-start gap-2.5 text-xs sm:text-sm text-[#3e4c59] cursor-pointer hover:text-[#1f2933]">
+          <input id="${cid}" type="checkbox" onchange="updateProgress()" class="roadmap-chk mt-1 accent-[#0f766e] rounded">
+          <span>${item}</span>
+        </label>
+      `;
+    }).join('');
+    return `
+      <div class="card-surface rounded-2xl p-6 shadow-sm">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-bold uppercase text-[#0f766e]">${p.timeline}</span>
+        </div>
+        <h3 class="text-lg font-bold text-[#1f2933] mt-1">${p.phase}</h3>
+        <p class="text-xs text-[#52606d] mt-1 mb-4">${p.goal}</p>
+        <div class="space-y-3 border-t border-[#f0ebe1] pt-4">${checkboxes}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function updateProgress() {
+  const all = document.querySelectorAll('.roadmap-chk');
+  const checked = document.querySelectorAll('.roadmap-chk:checked').length;
+  const pct = Math.round((checked / all.length) * 100);
+  document.getElementById('progressBar').style.width = pct + '%';
+  document.getElementById('progressText').textContent = `${checked} / ${all.length} checkpoints selected`;
+}
+
+function initCharts() {
+  const ctx1 = document.getElementById('comparisonChart').getContext('2d');
+  comparisonChartInstance = new Chart(ctx1, {
+    type: 'bar',
+    data: {
+      labels: ['Multi-Hop\nReasoning', 'Blast-Radius\nAccuracy', 'Naming\nConsistency', 'Low Setup\nEffort', 'Low Drift\nRisk'],
+      datasets: [
+        { label: 'Flat Vector RAG', data: [32, 25, 38, 92, 55], backgroundColor: '#9aa5b1', borderRadius: 4 },
+        { label: 'Hybrid (LPG + Vector)', data: [84, 88, 90, 68, 72], backgroundColor: '#0f766e', borderRadius: 4 },
+        { label: 'Formal OWL / RDF', data: [90, 92, 95, 22, 42], backgroundColor: '#b45309', borderRadius: 4 }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } },
+        tooltip: { mode: 'index', intersect: false }
+      },
+      scales: {
+        y: { beginAtZero: true, max: 100, ticks: { font: { size: 10 } } },
+        x: { ticks: { font: { size: 10 } } }
+      }
+    }
+  });
+
+  const ctx2 = document.getElementById('radarChart').getContext('2d');
+  radarChartInstance = new Chart(ctx2, {
+    type: 'radar',
+    data: {
+      labels: ['LLM Usability', 'Team Velocity', 'Expressiveness', 'Strict Validation', 'CI Auto-Sync', 'Ease of Debugging'],
+      datasets: [{
+        label: 'Lightweight LPG + Pydantic',
+        data: [92, 85, 78, 74, 84, 86],
+        backgroundColor: 'rgba(15, 118, 110, 0.18)',
+        borderColor: '#0f766e',
+        borderWidth: 2,
+        pointBackgroundColor: '#0f766e'
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        r: { beginAtZero: true, max: 100, ticks: { display: false }, pointLabels: { font: { size: 11 } } }
+      },
+      plugins: {
+        legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } }
+      }
+    }
+  });
+}
+
+function updateComparisonChart() {
+  const mode = document.getElementById('metricViewSelect').value;
+  if (mode === 'all') {
+    comparisonChartInstance.data.labels = ['Multi-Hop\nReasoning', 'Blast-Radius\nAccuracy', 'Naming\nConsistency', 'Low Setup\nEffort', 'Low Drift\nRisk'];
+    comparisonChartInstance.data.datasets[0].data = [32, 25, 38, 92, 55];
+    comparisonChartInstance.data.datasets[1].data = [84, 88, 90, 68, 72];
+    comparisonChartInstance.data.datasets[2].data = [90, 92, 95, 22, 42];
+  } else if (mode === 'design') {
+    comparisonChartInstance.data.labels = ['Multi-Hop\nReasoning', 'Blast-Radius\nAccuracy', 'Naming\nConsistency'];
+    comparisonChartInstance.data.datasets[0].data = [32, 25, 38];
+    comparisonChartInstance.data.datasets[1].data = [84, 88, 90];
+    comparisonChartInstance.data.datasets[2].data = [90, 92, 95];
+  } else {
+    comparisonChartInstance.data.labels = ['Low Setup\nEffort', 'Low Drift\nRisk', 'Dev Adoption'];
+    comparisonChartInstance.data.datasets[0].data = [92, 55, 88];
+    comparisonChartInstance.data.datasets[1].data = [68, 72, 82];
+    comparisonChartInstance.data.datasets[2].data = [22, 42, 26];
+  }
+  comparisonChartInstance.update();
+}
+
+function updateRadarChart() {
+  const val = document.getElementById('paradigmSelect').value;
+  const note = document.getElementById('paradigmNote');
+  if (val === 'lpg') {
+    radarChartInstance.data.datasets[0].label = 'Lightweight LPG + Pydantic';
+    radarChartInstance.data.datasets[0].data = [92, 85, 78, 74, 84, 86];
+    radarChartInstance.data.datasets[0].borderColor = '#0f766e';
+    radarChartInstance.data.datasets[0].backgroundColor = 'rgba(15, 118, 110, 0.18)';
+    radarChartInstance.data.datasets[0].pointBackgroundColor = '#0f766e';
+    note.className = 'text-xs text-[#3e4c59] mt-3 border-t border-[#f0ebe1] pt-3 bg-[#f0fdfa] p-3 rounded-lg';
+    note.innerHTML = '<strong>Lightweight LPG + Pydantic:</strong> Sweet spot for software factories. Fast iteration, easy LLM tool-calling, native JSON serialization, and enforces core structural rules via code schemas without requiring SPARQL or description-logic PhDs.';
+  } else if (val === 'owl') {
+    radarChartInstance.data.datasets[0].label = 'Formal OWL / RDF / SHACL';
+    radarChartInstance.data.datasets[0].data = [38, 28, 98, 97, 36, 40];
+    radarChartInstance.data.datasets[0].borderColor = '#b45309';
+    radarChartInstance.data.datasets[0].backgroundColor = 'rgba(180, 83, 9, 0.18)';
+    radarChartInstance.data.datasets[0].pointBackgroundColor = '#b45309';
+    note.className = 'text-xs text-[#3e4c59] mt-3 border-t border-[#f0ebe1] pt-3 bg-[#fffbeb] p-3 rounded-lg';
+    note.innerHTML = '<strong>Formal OWL / RDF / SHACL:</strong> Unmatched expressive power and automated inference, ideal for life sciences or regulated finance. However, high modeling friction and verbose syntax make it overkill for most agile software factories.';
+  } else {
+    radarChartInstance.data.datasets[0].label = 'Pure Code-AST Graph';
+    radarChartInstance.data.datasets[0].data = [76, 90, 48, 82, 98, 92];
+    radarChartInstance.data.datasets[0].borderColor = '#334e68';
+    radarChartInstance.data.datasets[0].backgroundColor = 'rgba(51, 78, 104, 0.18)';
+    radarChartInstance.data.datasets[0].pointBackgroundColor = '#334e68';
+    note.className = 'text-xs text-[#3e4c59] mt-3 border-t border-[#f0ebe1] pt-3 bg-[#f1f5f9] p-3 rounded-lg';
+    note.innerHTML = '<strong>Pure Code-AST Graph:</strong> Nearly zero drift and 100% deterministic because it comes straight from code. Its blind spot is the <em>why</em>: business invariants, Slack decisions, and planned architecture that is not yet coded.';
+  }
+  radarChartInstance.update();
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  initCharts();
+  renderLeaders();
+  selectNode('extractor');
+  renderRisks();
+  renderRoadmap();
+});
+</script>
+<script src="../feedback-widget.js"></script>
+</body>
+</html>

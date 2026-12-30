@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Developer User Journeys — Standalone, Vela &amp; Software Factory</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body {
+    background-color: #faf8f5;
+    color: #1f2933;
+    font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  .card-surface {
+    background-color: #ffffff;
+    border: 1px solid #e7e2d9;
+  }
+  .filter-pill.active {
+    background-color: #1f2933;
+    color: #faf8f5;
+    border-color: #1f2933;
+  }
+  .journey-card.active {
+    border-color: #0f766e;
+    background-color: #f0fdfa;
+    box-shadow: 0 6px 16px rgba(15, 118, 110, 0.12);
+  }
+  .step-btn.active {
+    border-color: #0f766e;
+    background-color: #1f2933;
+    color: #ffffff;
+  }
+</style>
+</head>
+<body class="antialiased min-h-screen flex flex-col">
+
+<!-- Top Suite Navigation -->
+<div class="bg-[#1f2933] text-[#e4e7eb] text-xs border-b border-[#323f4b]">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-2">
+      <span class="px-2 py-0.5 rounded bg-[#0f766e] text-white font-bold tracking-wide uppercase text-[0.75rem]">Mockup Suite</span>
+      <span class="text-[#cbd2d9]">Self-Contained Ontology Toolkit</span>
+    </div>
+    <div class="flex flex-wrap items-center gap-3.5">
+      <a href="../index.html" class="text-[#cbd2d9] hover:text-white transition-colors">Hub</a>
+      <a href="user-journeys.html" class="text-[#5eead4] font-semibold">0. Journeys</a>
+      <a href="ontology-visualizer.html" class="text-[#cbd2d9] hover:text-white transition-colors">1A. Card Lenses</a>
+      <a href="ontology-explorer-constellation.html" class="text-[#cbd2d9] hover:text-white transition-colors">1B. Constellation</a>
+      <a href="ontology-explorer-blueprint.html" class="text-[#cbd2d9] hover:text-white transition-colors">1C. Metro &amp; Zoom</a>
+      <a href="mcp-workbench.html" class="text-[#cbd2d9] hover:text-white transition-colors">2. MCP Workbench</a>
+    </div>
+  </div>
+</div>
+
+<!-- Header -->
+<header class="sticky top-0 z-30 border-b border-[#e7e2d9] bg-[#faf8f5]/95 backdrop-blur-sm">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 space-y-3">
+    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2.5">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-[#0f766e] text-white font-bold text-sm">&#x21C4;</span>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-[#1f2933]">Developer User Journeys &amp; Integration Flows</h1>
+          <span class="text-[0.8125rem] font-semibold px-2.5 py-0.5 rounded-full bg-[#f0fdfa] text-[#0f766e] border border-[#99f6e4]">Self-Contained Core</span>
+        </div>
+        <p class="text-xs sm:text-sm text-[#52606d] mt-0.5">Step through how you interact with <code class="bg-white px-1.5 py-0.5 rounded border border-[#e7e2d9]">ontology-toolkit</code> directly via CLI/IDE, upstream via Vela, or downstream via Software Factory Loops.</p>
+      </div>
+
+      <!-- Entry Door Filter -->
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button onclick="filterJourneys('all')" id="jfilter-all" class="filter-pill active px-3 py-1.5 rounded-lg text-xs font-semibold border border-[#e7e2d9]">All Journeys (6)</button>
+        <button onclick="filterJourneys('direct')" id="jfilter-direct" class="filter-pill px-3 py-1.5 rounded-lg text-xs font-semibold border border-[#e7e2d9] bg-white text-[#3e4c59] hover:bg-[#f1ede6]">Direct Dev (CLI / IDE)</button>
+        <button onclick="filterJourneys('vela')" id="jfilter-vela" class="filter-pill px-3 py-1.5 rounded-lg text-xs font-semibold border border-[#e7e2d9] bg-white text-[#3e4c59] hover:bg-[#f1ede6]">Via Vela (Design &amp; Grill)</button>
+        <button onclick="filterJourneys('factory')" id="jfilter-factory" class="filter-pill px-3 py-1.5 rounded-lg text-xs font-semibold border border-[#e7e2d9] bg-white text-[#3e4c59] hover:bg-[#f1ede6]">Via Software Factory (Loops)</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full space-y-6">
+
+  <!-- Architecture Seam Strip: 3 Entry Doors -> 1 Self-Contained Kernel -->
+  <section class="card-surface rounded-2xl p-5 shadow-sm">
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-2 mb-3">
+      <div>
+        <span class="text-[0.8125rem] font-bold uppercase tracking-wider text-[#0f766e]">Separation of Concerns</span>
+        <h2 class="text-sm sm:text-base font-bold text-[#1f2933]">Three Entry Doors, One Self-Contained <code class="text-[#0f766e]">ontology-toolkit</code> Kernel</h2>
+      </div>
+      <span class="text-[0.8125rem] text-[#52606d]">Zero Vela or Software Factory imports inside <code class="bg-[#faf8f5] px-1 rounded">ontology-toolkit</code></span>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+      <div class="p-3.5 rounded-xl bg-[#faf8f5] border border-[#e7e2d9]">
+        <div class="flex items-center justify-between">
+          <span class="font-bold text-[#1f2933]">1. Direct Developer (Terminal + IDE + UI)</span>
+          <span class="text-[0.75rem] px-2 py-0.5 rounded bg-white border border-[#d6d0c4] font-mono">ont CLI / MCP</span>
+        </div>
+        <p class="text-[#52606d] mt-1 leading-relaxed">Bootstrap brownfield repos (<code class="bg-white px-1 rounded">ont scan</code>), inspect blast radius in Atlas (<code class="bg-white px-1 rounded">ont ui</code>), pair with Claude/OpenCode locally, and replay incident traces.</p>
+      </div>
+      <div class="p-3.5 rounded-xl bg-[#f0fdfa] border border-[#99f6e4]">
+        <div class="flex items-center justify-between">
+          <span class="font-bold text-[#0f766e]">2. Vela Adapter (Elicitation Mode)</span>
+          <span class="text-[0.75rem] px-2 py-0.5 rounded bg-white border border-[#99f6e4] text-[#0f766e] font-mono">--mode=elicitation</span>
+        </div>
+        <p class="text-[#3e4c59] mt-1 leading-relaxed">Vela owns human <code class="bg-white px-1 rounded">/discover</code> &amp; <code class="bg-white px-1 rounded">/grill</code> hygiene, delegating state-table storage, <code class="bg-white px-1 rounded">&lt;500ms</code> BFS flow verification, and diagrams to <code class="bg-white px-1 rounded">ontology-mcp</code>.</p>
+      </div>
+      <div class="p-3.5 rounded-xl bg-[#fffbeb] border border-[#fde68a]">
+        <div class="flex items-center justify-between">
+          <span class="font-bold text-[#b45309]">3. Software Factory Adapter (Frozen Mode)</span>
+          <span class="text-[0.75rem] px-2 py-0.5 rounded bg-white border border-[#fde68a] text-[#b45309] font-mono">--mode=implementation</span>
+        </div>
+        <p class="text-[#3e4c59] mt-1 leading-relaxed">Coder agents get read-only domain slices; deterministic Loop Gates run <code class="bg-white px-1 rounded">ont validate-contract</code>, <code class="bg-white px-1 rounded">ont verify --engine=tlc</code>, and <code class="bg-white px-1 rounded">ont validate-traces</code>.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Journey Selector Cards -->
+  <section>
+    <div id="journeyCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+  </section>
+
+  <!-- Interactive Step-by-Step Stage Player -->
+  <section class="card-surface rounded-2xl p-5 sm:p-6 shadow-md border-2 border-[#1f2933]/15 space-y-5">
+    <!-- Journey Header & Stepper Pills -->
+    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-[#f0ebe1] pb-4">
+      <div class="space-y-1">
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="playerModeBadge" class="text-[0.75rem] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full"></span>
+          <span id="playerFrequencyBadge" class="text-[0.8125rem] text-[#52606d] font-medium"></span>
+        </div>
+        <h2 id="playerTitle" class="text-xl sm:text-2xl font-bold text-[#1f2933]"></h2>
+        <p id="playerGoal" class="text-xs sm:text-sm text-[#3e4c59]"></p>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button onclick="stepDelta(-1)" id="prevStepBtn" class="px-3 py-1.5 rounded-xl border border-[#d6d0c4] bg-[#faf8f5] hover:bg-[#f1ede6] text-xs font-semibold text-[#1f2933] disabled:opacity-40">&larr; Prev Step</button>
+        <button onclick="stepDelta(1)" id="nextStepBtn" class="px-3.5 py-1.5 rounded-xl bg-[#0f766e] hover:bg-[#115e59] text-xs font-semibold text-white disabled:opacity-40">Next Step &rarr;</button>
+      </div>
+    </div>
+
+    <!-- Clickable Step Timeline -->
+    <div id="stepsNavRow" class="grid grid-cols-1 sm:grid-cols-4 gap-2.5"></div>
+
+    <!-- Split Screen: Developer Action & Mechanics (Left) + Exact Console/UI Surface (Right) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start pt-1">
+      <!-- Left: Narrative, Actor, Under-the-Hood, Guardrail -->
+      <div class="lg:col-span-5 space-y-4">
+        <div class="p-4 rounded-xl bg-[#faf8f5] border border-[#e7e2d9] space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[0.75rem] font-bold uppercase tracking-wider text-[#0f766e]" id="stepActorLabel">Who Acts</span>
+            <span class="text-[0.8125rem] font-mono px-2 py-0.5 rounded bg-white border border-[#d6d0c4] text-[#1f2933]" id="stepSurfaceBadge"></span>
+          </div>
+          <h3 id="stepHeading" class="text-base sm:text-lg font-bold text-[#1f2933]"></h3>
+          <p id="stepActionDesc" class="text-xs sm:text-sm text-[#3e4c59] leading-relaxed"></p>
+        </div>
+
+        <div class="p-4 rounded-xl bg-white border border-[#e7e2d9] space-y-2">
+          <div class="text-[0.75rem] font-bold uppercase tracking-wider text-[#52606d]">What <code class="text-[#1f2933]">ontology-toolkit</code> Does Under the Hood</div>
+          <ul id="stepMechanicsList" class="space-y-1.5 text-xs text-[#3e4c59]"></ul>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-[#fffbeb] border border-[#fde68a] space-y-1">
+          <div class="text-[0.75rem] font-bold uppercase tracking-wider text-[#b45309]">Failure Mode Prevented</div>
+          <p id="stepGuardrailDesc" class="text-xs text-[#78350f] leading-relaxed"></p>
+        </div>
+
+        <div id="stepDeepLinkBox" class="pt-1"></div>
+      </div>
+
+      <!-- Right: Live Terminal / Vela Transcript / Loop Gate / Counterexample Surface -->
+      <div class="lg:col-span-7">
+        <div class="rounded-2xl overflow-hidden border border-[#323f4b] bg-[#1f2933] shadow-lg">
+          <div class="px-4 py-2.5 bg-[#111827] border-b border-[#323f4b] flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-[#ef4444]"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-[#f59e0b]"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-[#10b981]"></span>
+              <span id="artifactWindowTitle" class="ml-2 text-[0.8125rem] font-mono text-[#cbd2d9]"></span>
+            </div>
+            <span id="artifactLatencyBadge" class="text-[0.75rem] font-mono px-2 py-0.5 rounded bg-[#0f766e]/30 text-[#5eead4]"></span>
+          </div>
+          <div id="artifactBody" class="p-4 sm:p-5 text-xs font-mono text-[#e4e7eb] leading-relaxed overflow-x-auto max-h-[460px] overflow-y-auto"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+const JOURNEYS = [
+  {
+    id: "j1_bootstrap",
+    num: 1,
+    category: "direct",
+    modeBadge: "Direct Dev — CLI + Visual Atlas",
+    modeClass: "bg-[#f1ede6] text-[#1f2933] border border-[#d6d0c4]",
+    frequency: "Day-1 Repo Onboarding (~5 mins)",
+    title: "1. Bootstrap Brownfield Repos Offline",
+    shortDesc: "Point `ont` at existing services to extract AST/OpenAPI/SQL facts, split polysemous terms, and ratify your baseline map.",
+    goal: "Stand up a working `.ontology/` in an existing multi-service work codebase with zero Docker/JVM daemons and zero blank-page YAML authoring.",
+    steps: [
+      {
+        tab: "1. Scan Repos",
+        actor: "Developer in Terminal",
+        surface: "ont CLI (offline)",
+        heading: "Deterministic Multi-Repo Scan Into .ontology/",
+        desc: "You initialize `.ontology/` in your workspace and scan three existing repos. No LLM calls run in step 1—only deterministic `tree-sitter`, OpenAPI 3.1, Protobuf, and SQL migration parsers.",
+        mechanics: [
+          "Extracts services, routes, DB tables, direct SQL queries, and Kafka event schemas into `.ontology/observed/facts.jsonl`.",
+          "Builds a disposable local query index at `.ontology/cache.sqlite` (FTS5 + graph edges).",
+          "Records exact `git_sha` and `file:line` provenance on every observed symbol."
+        ],
+        guardrail: "Prevents Infected Core: zero Docker, Neo4j, FalkorDB, or network access needed on a locked-down corporate laptop.",
+        winTitle: "zsh — ~/work/platform",
+        latency: "1.8s (100% deterministic)",
+        deepLink: { href: "mcp-workbench.html", label: "Inspect Extractor Output in MCP Workbench →" },
+        terminalHtml: `<div class="space-y-2">
+<div class="text-[#5eead4]">$ ont init --workspace acme-commerce</div>
+<div class="text-[#9aa5b1]">Created .ontology/tbox/, .ontology/observed/, .ontology/proposals/</div>
+<div class="text-[#5eead4] pt-1">$ ont scan ./identity-api ./checkout-svc ./billing-api</div>
+<div>[tree-sitter-ts]  indexed 142 modules, 18 domain classes, 9 SQL queries</div>
+<div>[openapi-3.1]     indexed 27 REST operations across 2 specs</div>
+<div>[protobuf]        indexed 6 domain events (checkout.v1, billing.v1)</div>
+<div>[sql-ddl]         indexed 11 Postgres tables</div>
+<div class="pt-1 text-[#fde68a]">! Notice: Found 2 polysemous collisions ("Account", "Order") across repo boundaries.</div>
+<div class="text-[#fde68a]">! Notice: Found 1 cross-service raw SQL read (checkout-svc -> billing.invoices).</div>
+<div class="text-[#6ee7b7] pt-1">✓ Wrote 127 observed facts to .ontology/observed/ (SQLite cache built in 140ms).</div>
+<div class="text-[#cbd2d9]">Next: Run \`ont bootstrap-tbox\` to resolve bounded contexts &amp; draft TBox YAML.</div>
+</div>`
+      },
+      {
+        tab: "2. Disambiguate Contexts",
+        actor: "Developer in Terminal",
+        surface: "ont bootstrap-tbox",
+        heading: "Resolve Polysemous Words Into Bounded Contexts",
+        desc: "Before promoting observed models into canonical TBox schemas, `ont` asks you to confirm bounded contexts for colliding names like `Account`.",
+        mechanics: [
+          "Groups candidate entities by repo/schema ownership (`identity`, `checkout`, `billing`).",
+          "Flags `Account` (0.88 embedding overlap) across `identity-api` and `billing-api/ledger.ts`.",
+          "Drafts scoped canonical IDs (`Identity::Tenant` vs `Billing::LedgerAccount`) instead of a single flat alias array."
+        ],
+        guardrail: "Prevents God Class false merges: 'Account' in Auth and 'Account' in Finance stay distinct nodes connected by an explicit edge.",
+        winTitle: "zsh — ont bootstrap-tbox --interactive",
+        latency: "Interactive CLI",
+        deepLink: { href: "ontology-visualizer.html", label: "See Polysemy Matrix in Visual Atlas →" },
+        terminalHtml: `<div class="space-y-2">
+<div class="text-[#5eead4]">$ ont bootstrap-tbox --interactive</div>
+<div class="text-[#fde68a]">Collision 1/1: Term "Account" appears in 2 bounded contexts:</div>
+<div class="pl-3 border-l-2 border-[#323f4b] space-y-1 text-[#cbd2d9]">
+  <div>[A] identity-api/src/domain/tenant.ts  (aliases: Org, CustomerAccount)</div>
+  <div>[B] billing-api/src/domain/ledger.ts   (aliases: GLAccount, Account)</div>
+</div>
+<div class="pt-1">? How should "Account" be modeled?</div>
+<div class="text-[#5eead4]">  &gt; [1] Split by Bounded Context: Identity::Tenant != Billing::LedgerAccount (Recommended)</div>
+<div class="text-[#9aa5b1]">    [2] Merge into global Entity "Account"</div>
+<div class="pt-1 text-[#6ee7b7]">✓ Created draft .ontology/tbox/identity.yaml &amp; .ontology/tbox/billing.yaml (status: proposed)</div>
+</div>`
+      },
+      {
+        tab: "3. Visual Sanity Check",
+        actor: "Developer in Browser",
+        surface: "ont ui (Local Web Atlas)",
+        heading: "Inspect Bounded-Context Map & Existing Drift in Browser",
+        desc: "You launch `ont ui` to visually sanity-check the extracted architecture before ratifying the baseline TBox into Git.",
+        mechanics: [
+          "Renders Bounded-Context Swimlanes and 1-hop Causal Neighborhoods directly from `.ontology/`.",
+          "Highlights `checkout-svc/src/jobs/reconcile.ts:84` reading `billing.invoices` so you quarantine it as Observed Drift rather than blessing it as a legal rule."
+        ],
+        guardrail: "Prevents Silent Fallback & Paper Tiger: human reviews a clean 4-swimlane map and quarantines tech debt instead of rubber-stamping 900 lines of raw YAML.",
+        winTitle: "ont ui — http://127.0.0.1:8765",
+        latency: "Local static + SQLite",
+        deepLink: { href: "ontology-visualizer.html", label: "Open Visual Atlas Dashboard Now →" },
+        terminalHtml: `<div class="space-y-2">
+<div class="text-[#5eead4]">$ ont ui --open</div>
+<div class="text-[#cbd2d9]">Serving Factory Atlas on http://127.0.0.1:8765 (watching .ontology/)</div>
+<div class="p-3 rounded-xl bg-[#111827] border border-[#374151] space-y-1.5 mt-2">
+  <div class="text-[#5eead4] font-bold">Atlas Triage Action Taken in Browser:</div>
+  <div>• Ratified 9 core entities across 4 Bounded Contexts (policy: manual:architect-bootstrap)</div>
+  <div class="text-[#fca5a5]">• Quarantined edge: svc:checkout-worker -[READS_SQL]-&gt; billing.invoices as DRIFT-001</div>
+  <div class="text-[#9aa5b1]">• Marked repo \`legacy-mailer\` as unindexed in coverage manifest</div>
+</div>
+</div>`
+      },
+      {
+        tab: "4. Commit Baseline",
+        actor: "Developer in Git",
+        surface: "Git PR",
+        heading: "Commit Git-Diffable .ontology/ Baseline",
+        desc: "You commit `.ontology/tbox/*.yaml` (ignoring disposable `.ontology/cache.sqlite`). Every teammate, Vela session, and Factory worker now shares versioned domain truth.",
+        mechanics: [
+          "`.ontology/tbox/` holds clean, reviewable YAML schemas, invariants, and action contracts.",
+          "`ont check` runs in `<50ms` in pre-commit or CI to keep code and TBox synchronized."
+        ],
+        guardrail: "Preserves Anchor: architectural intent is versioned at the exact Git SHA alongside code.",
+        winTitle: "zsh — git status",
+        latency: "Git-native",
+        deepLink: { href: "mcp-workbench.html", label: "Inspect TBox YAML Schema in Workbench →" },
+        terminalHtml: `<div class="space-y-1.5">
+<div class="text-[#5eead4]">$ git status -s .ontology/</div>
+<div>A  .ontology/config.yaml</div>
+<div>A  .ontology/tbox/identity.linkml.yaml</div>
+<div>A  .ontology/tbox/checkout.linkml.yaml</div>
+<div>A  .ontology/tbox/billing.linkml.yaml</div>
+<div>A  .ontology/drift/known-drift.yaml</div>
+<div class="text-[#9aa5b1]"># .ontology/cache.sqlite is gitignored and rebuilt on demand</div>
+<div class="text-[#5eead4] pt-2">$ git commit -m "chore(ontology): ratify baseline TBox v1.0 &amp; quarantine DRIFT-001"</div>
+<div class="text-[#6ee7b7]">[main a81f3c9] 5 files changed, 218 insertions(+)</div>
+</div>`
+      }
+    ]
+  },
+  {
+    id: "j2_daily_dev",
+    num: 2,
+    category: "direct",
+    modeBadge: "Direct Dev — IDE Agent + CLI",
+    modeClass: "bg-[#f1ede6] text-[#1f2933] border border-[#d6d0c4]",
+    frequency: "Multiple Times Daily",
+    title: "2. Daily Feature Coding in Claude / OpenCode",
+    shortDesc: "Use `ontology-mcp` inside your local coding harness to plan features, check blast radius, and catch boundary bugs pre-PR.",
+    goal: "Ship a cross-service ticket ('Void unpaid invoices when an order cancels') locally without inventing duplicate aliases or copying bad patterns.",
+    steps: [
+      {
+        tab: "1. Prompt Local Agent",
+        actor: "Dev + Local IDE Agent",
+        surface: "ontology-mcp (read-only)",
+        heading: "Agent Pulls a 640-Token Domain Slice Instead of Guessing",
+        desc: "You prompt Claude Code / OpenCode in your terminal. Instead of grepping 20 files and copying legacy tech debt, the agent calls `ontology.get_domain_slice` first.",
+        mechanics: [
+          "Returns canonical identifiers (`tenant_id`), state machine (`draft -> issued -> paid | void`), `ADR-011` DB isolation rule, and active drift warnings.",
+          "Explicitly reports `unindexed_repos: ['legacy-mailer']` via `coverage_status`."
+        ],
+        guardrail: "Prevents Silent Fallback & Context Bloat: 95% fewer tokens than raw RAG chunks, plus explicit warning not to copy `reconcile.ts:84`.",
+        winTitle: "opencode — MCP Tool Call",
+        latency: "28ms (SQLite cache)",
+        deepLink: { href: "mcp-workbench.html", label: "Try Live MCP Calls in Workbench →" },
+        terminalHtml: `<div class="space-y-2">
+<div class="text-[#9aa5b1]">&gt; User: Add unpaid invoice auto-voiding when Checkout cancels an order.</div>
+<div class="text-[#5eead4]">● Tool Call: ontology.get_domain_slice({ terms: ["Invoice", "Order", "void"], max_depth: 2 })</div>
+<div class="p-3 rounded-xl bg-[#111827] border border-[#374151] space-y-1 text-[0.8125rem]">
+  <div class="text-[#6ee7b7]">✓ Returned 2-hop slice (640 tokens | TBox @ a81f3c9)</div>
+  <div>• Canonical Key: <span class="text-[#5eead4]">tenant_id</span> (never customerOrgId / accountId)</div>
+  <div>• Rule ADR-011: checkout-svc FORBIDDEN from querying billing.* tables</div>
+  <div>• Legal Action: <span class="text-[#fde68a]">Billing::Invoice.void_invoice</span> (requires status=='issued' &amp;&amp; settled_cents==0)</div>
+  <div class="text-[#fca5a5]">• Coverage Sensor: repo 'legacy-mailer' is unindexed — verify email side effects manually</div>
+</div>
+</div>`
+      },
+      {
+        tab: "2. Blast-Radius Check",
+        actor: "Dev or IDE Agent",
+        surface: "ont blast / Visual Atlas",
+        heading: "Check Upstream & Downstream Impact Before Editing",
+        desc: "You run `ont blast Billing::Invoice` (or click Simulate Blast Radius in Atlas) to verify who consumes voided invoice state changes.",
+        mechanics: [
+          "Walks 1-hop and 2-hop edges across services, Protobuf topics, and observed SQL queries.",
+          "Surfaces both `svc:receipt-notifier` and the quarantined SQL read in `svc:checkout-worker`."
+        ],
+        guardrail: "Prevents Distributed Monolith surprises: catches cross-repo consumers before code is written.",
+        winTitle: "zsh — ont blast",
+        latency: "19ms",
+        deepLink: { href: "ontology-visualizer.html", label: "Run Blast-Radius Simulator in Atlas →" },
+        terminalHtml: `<div class="space-y-1.5">
+<div class="text-[#5eead4]">$ ont blast Billing::Invoice --change state-transition</div>
+<div class="text-[#fca5a5] font-bold">1-Hop Direct Impacts (3):</div>
+<div>  • svc:billing-api        (@billing-core)   owns POST /v2/invoices/{id}/void</div>
+<div>  • evt:InvoiceVoided.v1   (@billing-core)   emitted postcondition</div>
+<div>  • svc:checkout-worker    (@checkout-eng)   [DRIFT-001] raw SQL read at reconcile.ts:84</div>
+<div class="text-[#fde68a] font-bold pt-1">2-Hop Transitive Consumers (1):</div>
+<div>  • svc:receipt-notifier   (@platform-infra) consumes billing events</div>
+</div>`
+      },
+      {
+        tab: "3. Local Pre-PR Gate",
+        actor: "Dev / Pre-Commit Hook",
+        surface: "ont validate-contract",
+        heading: "Fast <50ms Local Contract Lint Catches Naming Slip",
+        desc: "Suppose you or the agent accidentally typed `customerOrgId` in a TypeScript DTO. Running `ont validate-contract --staged` catches it locally in 42ms.",
+        mechanics: [
+          "Parses only staged git files with `tree-sitter`.",
+          "Checks symbol names against context-scoped TBox glossary and checks imports/SQL strings against bounded-context isolation rules."
+        ],
+        guardrail: "Eliminates Computational Friction: 42ms local check instead of waiting 12 minutes for remote CI or human PR nitpicks.",
+        winTitle: "zsh — ont validate-contract --staged",
+        latency: "42ms",
+        deepLink: { href: "mcp-workbench.html", label: "See Full PR Gate Report in Workbench →" },
+        terminalHtml: `<div class="space-y-1.5">
+<div class="text-[#5eead4]">$ ont validate-contract --staged</div>
+<div class="text-[#fca5a5]">✗ TBOX-GLOSSARY-01 in checkout-svc/src/dto/cancel_req.ts:12</div>
+<div class="text-[#cbd2d9]">  Found property \`customerOrgId\`. In context \`checkout\`, Identity::Tenant key is \`tenantId\`.</div>
+<div class="text-[#5eead4] pt-2"># After 1-line rename:</div>
+<div class="text-[#5eead4]">$ ont validate-contract --staged</div>
+<div class="text-[#6ee7b7]">✓ Passed 14 invariants, bounded-context isolation, and canonical glossary checks (39ms).</div>
+</div>`
+      },
+      {
+        tab: "4. Clean PR Diff",
+        actor: "Developer",
+        surface: "GitHub / GitLab PR",
+        heading: "Push PR With Automated Ontology Compliance Receipt",
+        desc: "Your PR ships with zero glossary drift and zero boundary leaks, and CI attaches a compact 4-line ontology verification summary for reviewers.",
+        mechanics: [
+          "CI verifies code AST matches ratified TBox `@ a81f3c9`.",
+          "No TBox mutation needed unless new domain concepts were introduced."
+        ],
+        guardrail: "Keeps code review focused on business logic rather than policing service boundaries by memory.",
+        winTitle: "GitHub PR #423 Check — ontology-ci",
+        latency: "CI 1.1s",
+        deepLink: null,
+        terminalHtml: `<div class="p-3 rounded-xl bg-[#111827] border border-[#0f766e] space-y-1.5">
+<div class="text-[#6ee7b7] font-bold">✓ ontology-ci / contract-gate — Passed</div>
+<div class="text-[#cbd2d9]">• TBox Baseline: v2.4.0 (a81f3c9) — 0 schema mutations</div>
+<div class="text-[#cbd2d9]">• Boundary Isolation (ADR-011): Clean (uses action contract evt:OrderCanceled)</div>
+<div class="text-[#cbd2d9]">• Glossary Alignment: 100% canonical identifiers</div>
+<div class="text-[#fde68a]">• Coverage Note: Unindexed repo \`legacy-mailer\` flagged for human check</div>
+</div>`
+      }
+    ]
+  },
+  {
+    id: "j3_vela_design",
+    num: 3,
+    category: "vela",
+    modeBadge: "Through Vela — Elicitation + Formal BFS",
+    modeClass: "bg-[#f0fdfa] text-[#0f766e] border border-[#99f6e4]",
+    frequency: "New Initiative / Epic Design",
+    title: "3. Design & Grill in Vela With Built-In Flow Verification",
+    shortDesc: "Vela drives human `/discover` and `/grill` conversations while offloading state-table modeling and `<500ms` BFS race checking to `ontology-toolkit`.",
+    goal: "Design an async payment webhook + hold-expiry timer flow in Vela and catch a double-charge/void race condition *before* creating implementation epics.",
+    steps: [
+      {
+        tab: "1. /vela:discover",
+        actor: "Architect + Vela Skill",
+        surface: "ontology-mcp --mode=elicitation",
+        heading: "Capture Brainstorms as Explicit Assumptions (Not Truth)",
+        desc: "During `/vela:discover`, Vela records candidate entities, contracts, and flows into `ontology-toolkit` with `status: assumption`.",
+        mechanics: [
+          "Vela calls `ontology.stage_proposal({ status: 'assumption', source: 'vela:discover' })`.",
+          "Assumptions are visible in Vela planning views, but completely invisible to downstream coding agents querying ratified contracts."
+        ],
+        guardrail: "Preserves Vela's core rule ('a guess never silently becomes a decision') via generic ontology status tiers—zero Vela-specific schema leak.",
+        winTitle: "claude-vela — /vela:discover",
+        latency: "MCP stdio",
+        deepLink: null,
+        terminalHtml: `<div class="space-y-2">
+<div class="text-[#9aa5b1]">You: Tidepay sends a webhook when the buyer pays. If they abandon, our 10-min timer cancels the hold.</div>
+<div class="text-[#5eead4]">● Vela -&gt; ontology.stage_proposal({ status: "assumption" })</div>
+<div class="p-3 rounded-xl bg-[#111827] border border-[#374151] space-y-1 text-[0.8125rem]">
+  <div>Staged Flow <span class="text-[#fde68a]">flow:checkout-tidepay-settlement</span> [status: ASSUMPTION]</div>
+  <div>• Inbound Webhook: Tidepay -&gt; svc:checkout (delivery: at-least-once, may-be-lost)</div>
+  <div>• Timer Transition: Checkout::Order(payment_pending -&gt; canceled)</div>
+  <div class="text-[#9aa5b1]">Excluded from normative implementation slices until ratified.</div>
+</div>
+</div>`
+      },
+      {
+        tab: "2. /vela:grill",
+        actor: "Human Decision + Vela Grill",
+        surface: "ontology.ratify_proposal()",
+        heading: "Grill Challenges Edge Cases & Ratifies With Provenance",
+        desc: "Vela's `/grill` skill interviews you on ambiguous transitions, and when you confirm explicitly, calls `ontology.ratify_proposal` with generic ratification metadata.",
+        mechanics: [
+          "Records `ratification: { policy: 'vela:grill', actor: '@architect', evidence_uri: 'vela://sessions/2026-12-29#item-4' }`.",
+          "Writes clean state tables and flow transitions into `.ontology/tbox/`."
+        ],
+        guardrail: "Prevents Leaky Narrative: `ontology-toolkit` enforces ratification policies without coupling its schema to Vela internals.",
+        winTitle: "claude-vela — /vela:grill",
+        latency: "MCP stdio",
+        deepLink: null,
+        terminalHtml: `<div class="space-y-2">
+<div class="text-[#fde68a]">Vela Grill: Can Tidepay's webhook arrive *after* your 10-minute expiry timer cancels the Order, or arrive twice?</div>
+<div class="text-[#cbd2d9]">You: Yes — webhooks are at-least-once and delayed webhooks happen in prod. Yes, lock that in.</div>
+<div class="text-[#5eead4]">● Vela -&gt; ontology.ratify_proposal({</div>
+<div class="text-[#5eead4] pl-4">id: "flow:checkout-tidepay-settlement",</div>
+<div class="text-[#5eead4] pl-4">ratification: { policy: "vela:grill", actor: "@architect", evidence_uri: "session://12-29#q4" }</div>
+<div class="text-[#5eead4]">})</div>
+</div>`
+      },
+      {
+        tab: "3. Fast BFS Flow Check",
+        actor: "Vela -> ont verify-flow",
+        surface: "Built-in Python BFS (<500ms)",
+        heading: "Ontology Toolkit Finds a 6-Step Race Counterexample in 34ms",
+        desc: "Vela no longer needs its own custom flow-checker codebase: it calls `ontology.verify_flow(engine='bfs')`, which immediately catches an unhandled late-webhook race!",
+        mechanics: [
+          "Explores all interleavings of caller timeouts, provider nondeterminism, timer expiry, and `at-least-once` duplicate delivery in pure-Python stdlib BFS.",
+          "Checks quiescent termination (`AG EF`) and cross-entity invariant `Order.canceled => Invoice != paid`."
+        ],
+        guardrail: "Catches a production money bug during design in 34ms—and translates raw state tuples back into plain domain prose.",
+        winTitle: "ontology.verify_flow — Counterexample Trace",
+        latency: "34ms (1,420 states)",
+        deepLink: { href: "ontology-visualizer.html", label: "Visualize Entities in Factory Atlas →" },
+        terminalHtml: `<div class="space-y-1.5">
+<div class="text-[#fca5a5] font-bold">✗ INVARIANT VIOLATION: Order.status == 'canceled' WHILE Billing::Invoice.status == 'paid'</div>
+<div class="text-[#9aa5b1]">Counterexample Trace (6 steps to quiescent failure state):</div>
+<div>  1. Buyer submits checkout -&gt; Order = <span class="text-[#fde68a]">payment_pending</span></div>
+<div>  2. Tidepay charges card, emits webhook (in-flight, delayed on network)</div>
+<div>  3. 10-min TIMER fires -&gt; Order transitions <span class="text-[#fca5a5]">payment_pending -&gt; canceled</span></div>
+<div>  4. Delayed Tidepay webhook arrives -&gt; emits <span class="text-[#5eead4]">evt:PaymentAuthorized</span></div>
+<div>  5. svc:billing-api consumes event -&gt; issues &amp; settles <span class="text-[#6ee7b7]">Billing::Invoice = paid</span></div>
+<div>  6. Quiescent state reached: Customer charged, Order canceled, zero refund queued!</div>
+</div>`
+      },
+      {
+        tab: "4. Fix & Handoff Epic",
+        actor: "Architect + /vela:epics",
+        surface: "Pinned Ontology SHA",
+        heading: "Ratify Compensation Rule, Re-Verify Green, Emit Epic",
+        desc: "You add the missing compensation branch (`if Order == canceled on late PaymentAuthorized -> emit RefundRequested`), re-run BFS (green!), and hand off the epic pinned to `.ontology/` SHA.",
+        mechanics: [
+          "`ont verify-flow` explores 2,190 states in 48ms: 0 deadlocks, 100% quiescent valid end states.",
+          "Epic `EPC-042` carries `ontology_ref: a81f3c9` + named slice `release-1` into Software Factory."
+        ],
+        guardrail: "Clean separation: Vela handled human decision quality; `ontology-toolkit` handled formal state-space math.",
+        winTitle: "claude-vela — /vela:epics handoff",
+        latency: "48ms (2,190 states)",
+        deepLink: null,
+        terminalHtml: `<div class="space-y-1.5">
+<div class="text-[#5eead4]">● Vela -&gt; ontology.verify_flow({ id: "flow:checkout-tidepay-settlement", engine: "bfs" })</div>
+<div class="text-[#6ee7b7]">✓ VERIFIED: 2,190 reachable states, 14,820 transitions in 48ms.</div>
+<div class="text-[#cbd2d9]">  • Deadlock-free: Yes   • Quiescent completion (AG EF): Yes   • Action coverage: 11/11 (100%)</div>
+<div class="pt-2 text-[#5eead4]">✓ Exported Epic EPC-042 ("Tidepay Settlement &amp; Late-Webhook Refund")</div>
+<div class="text-[#9aa5b1]">  Pinned to .ontology/ commit: 7d2e91b (Frozen for downstream Software Factory Loop)</div>
+</div>`
+      }
+    ]
+  },
+  {
+    id: "j4_factory_loop",
+    num: 4,
+    category: "factory",
+    modeBadge: "Through Software Factory — Autonomous Loop + TLC",
+    modeClass: "bg-[#fffbeb] text-[#b45309] border border-[#fde68a]",
+    frequency: "Autonomous Ticket Delivery",
+    title: "4. Autonomous Factory Loop With Frozen Spec & TLC Trace Gate",
+    shortDesc: "Software Factory runs a coder agent against read-only `ontology-mcp` and gates PR creation on static drift + pinned TLC trace conformance.",
+    goal: "Let an autonomous `factory-worker` implement `EPC-042` while guaranteeing it cannot weaken specs or slip unlogged state mutations past TLC.",
+    steps: [
+      {
+        tab: "1. Frozen Sandbox Mount",
+        actor: "Software Factory Worker",
+        surface: "ontology-mcp --mode=implementation",
+        heading: "Cycle-Lease Sandbox Mounts .ontology/ Read-Only",
+        desc: "When `factory-worker` starts the coder node for `EPC-042`, it attaches `ontology-mcp --mode=implementation`. Mutation tools do not even exist in the agent's MCP tool list.",
+        mechanics: [
+          "Context compiler injects the 2-hop slice for `EPC-042` (`~780 tokens`).",
+          "`.ontology/` files are protected by both MCP read-only mode and filesystem/git diff guard in the Loop gate."
+        ],
+        guardrail: "Enforces Frozen-Spec Shield: coding agents cannot edit TBox invariants or TLA+ properties to self-grade a broken implementation.",
+        winTitle: "factory-worker — cycle_runner (EPC-042)",
+        latency: "Sandbox boot",
+        deepLink: { href: "mcp-workbench.html", label: "Inspect Implementation-Mode MCP Tools →" },
+        terminalHtml: `<div class="space-y-1.5">
+<div class="text-[#9aa5b1]">[cycle-lease 88f1] Starting Loop: verified-service-delivery@v3</div>
+<div class="text-[#5eead4]">[node: context-compile] Mounted ontology-mcp --mode=implementation (ref: 7d2e91b, FROZEN)</div>
+<div>Exposed MCP tools: [get_domain_slice, check_blast_radius, get_action_contract, validate_design_contract]</div>
+<div class="text-[#9aa5b1]">Blocked MCP tools: [stage_proposal, ratify_proposal, update_tbox] (elicitation-only)</div>
+</div>`
+      },
+      {
+        tab: "2. Tier-1 Static Gate",
+        actor: "Coder Node -> Gate Node",
+        surface: "ont validate-contract",
+        heading: "Coder Self-Corrects Boundary Violation Inside Loop",
+        desc: "On attempt 1, the coder tries querying `billing.invoices` directly. The Tier-1 `ont validate-contract` gate rejects it in 45ms with a structured remediation hint; attempt 2 passes.",
+        mechanics: [
+          "Runs deterministic `tree-sitter` AST + SQL check on changed files.",
+          "Feeds exact violated ADR (`ADR-011`) and legal replacement (`POST /v2/invoices/{id}/void`) back to the coder node."
+        ],
+        guardrail: "Fast deterministic feedback loop saves expensive LLM retries and prevents human review churn.",
+        winTitle: "factory-worker — gate: ont-contract-check",
+        latency: "45ms",
+        deepLink: null,
+        terminalHtml: `<div class="space-y-1.5">
+<div class="text-[#fca5a5]">[attempt 1] Gate ont-contract-check: FAIL (exit 1)</div>
+<div>  Rule ADR-011: Direct SQL reference to \`billing.invoices\` in checkout-svc/src/webhook.ts:63</div>
+<div>  Remediation: Emit \`evt:RefundRequested\` or call \`svc:billing-api\` contract.</div>
+<div class="text-[#9aa5b1] pt-1">[coder-retry] Rewriting webhook.ts to emit evt:RefundRequested on canceled Order...</div>
+<div class="text-[#6ee7b7]">[attempt 2] Gate ont-contract-check: PASS (41ms)</div>
+</div>`
+      },
+      {
+        tab: "3. Tier-3 TLC + Trace Gate",
+        actor: "Factory Formal Gate Node",
+        surface: "ont verify --engine=tlc + validate-traces",
+        heading: "Pinned TLC Checks Liveness, Vacuity & Implementation Traces",
+        desc: "Because `EPC-042` touches payment settlement, the Loop runs the Tier-3 TLC gate: compiling `.tla` from `.ontology/`, checking non-zero action coverage + planted bug failure, and replaying pytest/xUnit traces!",
+        mechanics: [
+          "First verifies **AST Mutation Coverage**: every SQL `UPDATE` to `orders`/`invoices` in code sits inside a trace-instrumented action handler.",
+          "Runs pinned `tla2tools.jar (v1.8.0)` on generated spec + replays 34 integration test execution traces (`validate-traces`).",
+          "Runs 1 planted mutant (`skip_refund_on_late_webhook.tla`) and asserts TLC **fails** (anti-vacuity proof)."
+        ],
+        guardrail: "Defeats Paper Tiger & Silent Fallback: proves spec isn't vacuous AND proves code doesn't mutate DB state behind TLC's back.",
+        winTitle: "factory-worker — gate: ont-tlc-trace-gate",
+        latency: "3.2s (TLC 1.8.0)",
+        deepLink: null,
+        terminalHtml: `<div class="space-y-1.5">
+<div class="text-[#5eead4]">$ ont verify --flow checkout-tidepay-settlement --engine tlc --check-vacuity</div>
+<div>• TLC 1.8.0: 6,840 states explored | 0 invariant violations | Temporal fairness: PASS</div>
+<div>• Action Coverage: 11/11 actions fired &gt;0 times (min: LateWebhookOnCanceled = 84 hits)</div>
+<div class="text-[#6ee7b7]">• Anti-Vacuity Mutant Check: planted mutant FAILED at depth 6 as required ✓</div>
+<div class="text-[#5eead4] pt-1">$ ont validate-traces --traces ./test-results/traces/*.jsonl</div>
+<div>• AST Write Sensor: 4/4 entity table mutations mapped to instrumented trace emitters ✓</div>
+<div class="text-[#6ee7b7]">✓ All 34 runtime test traces accepted by TLA+ specification.</div>
+</div>`
+      },
+      {
+        tab: "4. Evidence-Backed PR",
+        actor: "Factory PR Node -> Human",
+        surface: "GitHub PR + Atlas Link",
+        heading: "Factory Opens PR With Formal & Structural Proof Receipt",
+        desc: "When you review the Factory's PR at work, you don't just see 'tests passed'—you see exact ontology alignment, blast-radius sign-off owners, and TLC trace conformance.",
+        mechanics: [
+          "Attaches Markdown summary + link to visual diff in Factory Atlas.",
+          "Auto-requests review from `@billing-core` and `@checkout-eng` based on ontology ownership."
+        ],
+        guardrail: "Restores Sensor & Anchor at PR review time.",
+        winTitle: "GitHub PR #430 — Automated Factory Summary",
+        latency: "Ready for merge",
+        deepLink: { href: "ontology-visualizer.html", label: "Open Atlas Reviewer View →" },
+        terminalHtml: `<div class="p-3.5 rounded-xl bg-[#111827] border border-[#0f766e] space-y-1.5">
+<div class="text-[#5eead4] font-bold">PR #430 — EPC-042: Tidepay Settlement &amp; Late-Webhook Compensation</div>
+<div class="text-[#6ee7b7]">✓ Normative Spec Frozen: .ontology/ @ 7d2e91b (0 unauthorized edits)</div>
+<div class="text-[#6ee7b7]">✓ Tier-1 Static Contract &amp; Boundary Gate: PASS</div>
+<div class="text-[#6ee7b7]">✓ Tier-3 TLC 1.8.0 + 34 Implementation Traces + Anti-Vacuity Mutant: PASS</div>
+<div class="text-[#cbd2d9]">Required Owners (from Ontology): @checkout-eng, @billing-core</div>
+</div>`
+      }
+    ]
+  },
+  {
+    id: "j5_drift_triage",
+    num: 5,
+    category: "direct",
+    modeBadge: "Direct Dev / Lead — Governance & Drift",
+    modeClass: "bg-[#f1ede6] text-[#1f2933] border border-[#d6d0c4]",
+    frequency: "Weekly 5-Min Hygiene / CI",
+    title: "5. Triage Code Drift & Doc/Slack Proposals",
+    shortDesc: "Review nightly AST-vs-ADR drift alerts and promote or archive extracted doc/ADR proposals without silent overwrites.",
+    goal: "Keep `.ontology/` sharp over months as hotfixes merge and new ADRs land—without manual wiki gardening.",
+    steps: [
+      {
+        tab: "1. Nightly Drift Diff",
+        actor: "CI Cron / Tech Lead",
+        surface: "ont scan --diff-normative",
+        heading: "CI Diffs Observed Code Against Ratified Rules",
+        desc: "If someone merges an emergency `--no-verify` hotfix at 2 AM that adds an illicit DB read or new endpoint parameter, `ont scan --diff-normative` flags the delta without corrupting TBox rules.",
+        mechanics: [
+          "Re-runs deterministic AST/OpenAPI/DDL extractors against `HEAD`.",
+          "Computes `Observed - Normative` delta and emits structured drift items."
+        ],
+        guardrail: "Prevents Fossil Comments & Silent Fallback: emergency code hacks become visible debt, not silent new rules.",
+        winTitle: "CI Job — ont scan --diff-normative",
+        latency: "1.4s",
+        deepLink: { href: "ontology-visualizer.html", label: "Open Truth & Drift Radar in Atlas →" },
+        terminalHtml: `<div class="space-y-1.5">
+<div class="text-[#5eead4]">$ ont scan --diff-normative</div>
+<div class="text-[#fca5a5]">! DRIFT-002 [High]: OpenAPI field \`account_id\` added on POST /v2/refunds (commit e19a04)</div>
+<div>  Conflicts with billing context rule: org identifier must be \`tenant_id\`.</div>
+<div class="text-[#fde68a]">• PROPOSAL-019 [ADR]: New entity \`Billing::CreditNote\` extracted from docs/adr/014.md</div>
+</div>`
+      },
+      {
+        tab: "2. Triage in Workbench",
+        actor: "Tech Lead in Browser",
+        surface: "Governance Workbench UI",
+        heading: "One-Click Quarantine Drift & Promote Ratified ADR Entities",
+        desc: "You open the Governance Queue in your browser: quarantine `account_id` as a refactoring ticket and click 'Generate TBox PR' to add `Billing::CreditNote`.",
+        mechanics: [
+          "Quarantined drift stays highlighted in red on blast-radius maps and warns coding agents not to imitate it.",
+          "Approved entity proposals open a clean Git branch editing `.ontology/tbox/billing.linkml.yaml`."
+        ],
+        guardrail: "Human-in-the-loop governance takes 90 seconds instead of hours of YAML editing.",
+        winTitle: "Governance Workbench — Triage Queue",
+        latency: "2 clicks",
+        deepLink: { href: "mcp-workbench.html", label: "Try Interactive Triage Queue in Workbench →" },
+        terminalHtml: `<div class="space-y-2">
+<div class="p-3 rounded-xl bg-[#111827] border border-[#374151] space-y-1.5">
+  <div class="text-[#fca5a5]">✓ DRIFT-002: Quarantined &amp; linked to Jira BILL-904 (agents warned via active_drift_warnings)</div>
+  <div class="text-[#6ee7b7]">✓ PROPOSAL-019: Opened Git PR #432 adding Billing::CreditNote to billing.linkml.yaml</div>
+  <div class="text-[#9aa5b1]">✓ TTL Sweep: Auto-archived 1 unpromoted 21-day-old Slack brainstorm</div>
+</div>
+</div>`
+      }
+    ]
+  },
+  {
+    id: "j6_incident_debug",
+    num: 6,
+    category: "direct",
+    modeBadge: "Direct Dev — Incident Trace Replay",
+    modeClass: "bg-[#f1ede6] text-[#1f2933] border border-[#d6d0c4]",
+    frequency: "On-Call / Bug Investigation",
+    title: "6. Diagnose a Cross-Service Prod Bug via Trace Replay",
+    shortDesc: "Feed a correlation ID's JSONL log events into `ont validate-traces` to pinpoint the exact step and file:line where prod diverged.",
+    goal: "Turn a mysterious multi-service stuck order in production from a 2-hour log-spelunking war room into a 3-minute trace diagnosis.",
+    steps: [
+      {
+        tab: "1. Replay Prod Trace",
+        actor: "On-Call Developer",
+        surface: "ont validate-traces",
+        heading: "Map Raw Service Logs Onto Canonical Ontology Actions",
+        desc: "You pull 18 structured log lines for `correlation_id=req_99b1` across Checkout, Tidepay Webhook, and Billing, and run `ont validate-traces`.",
+        mechanics: [
+          "Uses `.ontology/` `implemented_by` bindings to map HTTP routes, Kafka topics, and handler names onto state-machine transitions.",
+          "Replays the sequence through the BFS / TLC transition validator."
+        ],
+        guardrail: "Eliminates Black Box & Forensic Coding: no guessing which of 4 services dropped the ball.",
+        winTitle: "zsh — ont validate-traces",
+        latency: "65ms",
+        deepLink: null,
+        terminalHtml: `<div class="space-y-1.5">
+<div class="text-[#5eead4]">$ ont validate-traces --trace ./incident-req-99b1.jsonl --flow checkout-tidepay-settlement</div>
+<div>Mapped 14/14 log events to canonical ontology actions...</div>
+<div class="text-[#fca5a5] font-bold pt-1">✗ TRACE REJECTED at Event #9 (2026-12-29T02:14:08.412Z):</div>
+<div>  Observed: <span class="text-[#fde68a]">svc:billing-api</span> returned HTTP 409 on duplicate \`evt:PaymentAuthorized\`</div>
+<div>            AND skipped emitting \`evt:InvoiceIssued\` (non-idempotent retry path!)</div>
+<div>  Code Binding: <span class="text-[#5eead4]">services/billing-api/src/consumers/payment_auth.ts:118</span></div>
+<div>  Violated Contract: \`issue_invoice\` declares \`idempotent: true\` (must re-emit or ack cleanly)</div>
+</div>`
+      },
+      {
+        tab: "2. Lock Regression Trace",
+        actor: "Developer",
+        surface: "Regression Trace Suite",
+        heading: "Save Prod Trace as a Permanent Spec Conformance Fixture",
+        desc: "You drop the sanitized 14-line JSONL trace into `.ontology/traces/regressions/` so neither humans nor Factory agents can ever reintroduce the bug.",
+        mechanics: [
+          "`ont validate-traces` replays all committed regression traces on future PRs touching `Billing::Invoice`."
+        ],
+        guardrail: "Prod incidents harden the ontology's executable memory permanently.",
+        winTitle: "zsh — regression trace locked",
+        latency: "CI fixture",
+        deepLink: { href: "ontology-visualizer.html", label: "Explore Billing::Invoice Neighborhood in Atlas →" },
+        terminalHtml: `<div class="space-y-1.5">
+<div class="text-[#5eead4]">$ cp ./incident-req-99b1.sanitized.jsonl .ontology/traces/regressions/</div>
+<div class="text-[#5eead4]">$ ont validate-traces --all</div>
+<div class="text-[#6ee7b7]">✓ Verified 35/35 traces against TBox v2.4.0 (0 regressions).</div>
+</div>`
+      }
+    ]
+  }
+];
+
+let activeFilter = "all";
+let currentJourneyId = "j1_bootstrap";
+let currentStepIdx = 0;
+
+function getJourneyById(id) {
+  return JOURNEYS.find(j => j.id === id) || JOURNEYS[0];
+}
+
+function filterJourneys(cat) {
+  activeFilter = cat;
+  document.querySelectorAll(".filter-pill").forEach(btn => {
+    btn.classList.remove("active");
+    btn.classList.add("bg-white", "text-[#3e4c59]");
+  });
+  const activeBtn = document.getElementById("jfilter-" + cat);
+  activeBtn.classList.add("active");
+  activeBtn.classList.remove("bg-white", "text-[#3e4c59]");
+
+  const visible = cat === "all" ? JOURNEYS : JOURNEYS.filter(j => j.category === cat);
+  if (!visible.some(j => j.id === currentJourneyId) && visible.length) {
+    currentJourneyId = visible[0].id;
+    currentStepIdx = 0;
+  }
+  renderJourneyCards();
+  renderPlayer();
+}
+
+function selectJourney(id, stepIdx = 0) {
+  currentJourneyId = id;
+  currentStepIdx = stepIdx;
+  renderJourneyCards();
+  renderPlayer();
+}
+
+function selectStep(idx) {
+  const j = getJourneyById(currentJourneyId);
+  if (idx < 0 || idx >= j.steps.length) return;
+  currentStepIdx = idx;
+  renderPlayer();
+}
+
+function stepDelta(delta) {
+  selectStep(currentStepIdx + delta);
+}
+
+function renderJourneyCards() {
+  const visible = activeFilter === "all" ? JOURNEYS : JOURNEYS.filter(j => j.category === activeFilter);
+  document.getElementById("journeyCardsGrid").innerHTML = visible.map(j => {
+    const isSelected = j.id === currentJourneyId;
+    return `
+      <button onclick="selectJourney('${j.id}', 0)" id="jcard-${j.id}" class="journey-card ${isSelected ? 'active' : 'bg-white border-[#e7e2d9] hover:border-[#0f766e]/60'} p-4 rounded-2xl border-2 text-left transition-all flex flex-col justify-between gap-2">
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[0.75rem] font-bold uppercase px-2 py-0.5 rounded-full ${j.modeClass}">${j.modeBadge}</span>
+            <span class="text-[0.75rem] text-[#616e7c] font-semibold">${j.steps.length} steps</span>
+          </div>
+          <h3 class="text-sm font-bold text-[#1f2933]">${j.title}</h3>
+          <p class="text-xs text-[#52606d] leading-relaxed">${j.shortDesc}</p>
+        </div>
+        <div class="text-[0.8125rem] font-semibold text-[#0f766e] pt-1">${j.frequency}</div>
+      </button>
+    `;
+  }).join("");
+}
+
+function renderPlayer() {
+  const j = getJourneyById(currentJourneyId);
+  const s = j.steps[currentStepIdx];
+
+  // Expose active view metadata for the pin-anywhere feedback widget!
+  document.body.setAttribute("data-fb-view-key", `${j.id}__step_${currentStepIdx}`);
+  document.body.setAttribute("data-fb-view-label", `${j.title} → ${s.tab}`);
+  document.body.setAttribute("data-fb-journey-id", j.id);
+  document.body.setAttribute("data-fb-step-idx", String(currentStepIdx));
+
+  const badge = document.getElementById("playerModeBadge");
+  badge.textContent = j.modeBadge;
+  badge.className = "text-[0.75rem] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full " + j.modeClass;
+
+  document.getElementById("playerFrequencyBadge").textContent = j.frequency;
+  document.getElementById("playerTitle").textContent = j.title;
+  document.getElementById("playerGoal").textContent = "Goal: " + j.goal;
+
+  document.getElementById("prevStepBtn").disabled = currentStepIdx === 0;
+  document.getElementById("nextStepBtn").disabled = currentStepIdx === j.steps.length - 1;
+
+  const colsClass = j.steps.length === 2 ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1 sm:grid-cols-4";
+  const navRow = document.getElementById("stepsNavRow");
+  navRow.className = `grid ${colsClass} gap-2.5`;
+  navRow.innerHTML = j.steps.map((st, idx) => {
+    const active = idx === currentStepIdx;
+    return `
+      <button onclick="selectStep(${idx})" id="jstep-btn-${idx}" class="step-btn ${active ? 'active' : 'bg-[#faf8f5] border-[#e7e2d9] text-[#3e4c59] hover:bg-[#f1ede6]'} p-3 rounded-xl border text-left transition-all">
+        <div class="text-[0.75rem] font-bold uppercase ${active ? 'text-[#5eead4]' : 'text-[#0f766e]'}">${st.tab}</div>
+        <div class="text-xs font-bold mt-0.5 truncate">${st.heading}</div>
+      </button>
+    `;
+  }).join("");
+
+  document.getElementById("stepActorLabel").textContent = s.actor;
+  document.getElementById("stepSurfaceBadge").textContent = s.surface;
+  document.getElementById("stepHeading").textContent = s.heading;
+  document.getElementById("stepActionDesc").textContent = s.desc;
+  document.getElementById("stepMechanicsList").innerHTML = s.mechanics.map(m =>
+    `<li class="flex items-start gap-2"><span class="text-[#0f766e] font-bold">&bull;</span><span>${m}</span></li>`
+  ).join("");
+  document.getElementById("stepGuardrailDesc").textContent = s.guardrail;
+
+  document.getElementById("stepDeepLinkBox").innerHTML = s.deepLink
+    ? `<a href="${s.deepLink.href}" class="inline-flex items-center gap-1.5 text-xs font-bold text-[#0f766e] hover:underline bg-[#f0fdfa] px-3.5 py-2 rounded-xl border border-[#99f6e4]">${s.deepLink.label}</a>`
+    : "";
+
+  document.getElementById("artifactWindowTitle").textContent = s.winTitle;
+  document.getElementById("artifactLatencyBadge").textContent = s.latency;
+  document.getElementById("artifactBody").innerHTML = s.terminalHtml;
+}
+
+// Expose helper so feedback-widget jumpToComment can restore exact journey + step!
+window.__restoreJourneyStep = function(viewKey) {
+  if (!viewKey || !viewKey.includes("__step_")) return;
+  const [jid, stepPart] = viewKey.split("__step_");
+  const sIdx = parseInt(stepPart, 10) || 0;
+  activeFilter = "all";
+  filterJourneys("all");
+  selectJourney(jid, sIdx);
+};
+
+document.addEventListener("keydown", (e) => {
+  const tag = (e.target && e.target.tagName) || "";
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+  if (e.key === "ArrowRight") stepDelta(1);
+  else if (e.key === "ArrowLeft") stepDelta(-1);
+});
+
+window.addEventListener("DOMContentLoaded", () => {
+  renderJourneyCards();
+  renderPlayer();
+});
+</script>
+<script src="../feedback-widget.js"></script>
+</body>
+</html>

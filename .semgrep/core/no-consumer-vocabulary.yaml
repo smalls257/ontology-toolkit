@@ -1,0 +1,39 @@
+# ONT-COUPLE-R001 — Keep ontology-toolkit self-contained (zero Vela / Factory vocabulary).
+#
+# Violation prevented: Leaky Narrative & Distributed Monolith (Filter / Shield).
+# Vela and Software Factory consume ontology-toolkit through generic provenance,
+# ratification, and read/verify MCP contracts. Naming Vela (`grill_session`,
+# `vela_vault`, `epc_id`, `unk_id`) or Software Factory (`cycle_lease`,
+# `factory_state`, `loop_pin`, `catalog_node`) identifiers inside this codebase
+# couples independent work forks together.
+rules:
+  - id: ONT-COUPLE-R001
+    pattern-either:
+      - patterns:
+          - pattern: |
+              def $NAME(...):
+                  ...
+          - metavariable-regex:
+              metavariable: $NAME
+              regex: '(?i).*(grill_session|vela_vault|epc_id|unk_id|cycle_lease|factory_state|loop_pin|catalog_node).*'
+      - patterns:
+          - pattern: |
+              class $NAME(...):
+                  ...
+          - metavariable-regex:
+              metavariable: $NAME
+              regex: '(?i).*(grill_session|vela_vault|epc_id|unk_id|cycle_lease|factory_state|loop_pin|catalog_node).*'
+      - patterns:
+          - pattern: $NAME = ...
+          - metavariable-regex:
+              metavariable: $NAME
+              regex: '(?i)^[\w.]*(grill_session|vela_vault|epc_id|unk_id|cycle_lease|factory_state|loop_pin|catalog_node)[\w.]*$'
+    paths:
+      include:
+        - "/src/ontology_toolkit/"
+    message: >-
+      ONT-COUPLE-R001: ontology-toolkit must remain 100% self-contained. Replace
+      Vela or Software Factory identifiers with generic ontology concepts
+      (e.g., RatificationProof, NamedSlice, Proposal).
+    languages: [python]
+    severity: ERROR

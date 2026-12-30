@@ -1,0 +1,50 @@
+; ONT-CORE-R001 — Core domain purity (Airplane Test) & layered dependency contracts.
+;
+; Violation prevented: Infected Core (Buffer) and Distributed Monolith (Shield).
+; Core domain models, governance rules, context compilation, and explicit-state BFS
+; must execute purely in-memory with zero transport, CLI, filesystem-DB, or network
+; imports. `include_external_packages = True` is mandatory so external packages
+; (`mcp`, `typer`, `httpx`, `requests`) are checked transitively, not silently ignored.
+
+[importlinter]
+root_packages =
+    ontology_toolkit
+include_external_packages = True
+
+[importlinter:contract:domain-core-is-substrate-free]
+name = Domain core passes the Airplane Test (ONT-CORE-R001)
+type = forbidden
+source_modules =
+    ontology_toolkit.domain
+forbidden_modules =
+    mcp
+    typer
+    click
+    httpx
+    requests
+    urllib
+    sqlite3
+    tree_sitter
+    tree_sitter_python
+    tree_sitter_typescript
+    tree_sitter_c_sharp
+    ontology_toolkit.store
+    ontology_toolkit.extractors
+    ontology_toolkit.mcp
+    ontology_toolkit.cli
+    ontology_toolkit.ui
+
+[importlinter:contract:subsystems-never-import-surface-adapters]
+name = Subsystems never invert dependencies into CLI, MCP, or UI surfaces (ONT-CORE-R001)
+type = forbidden
+source_modules =
+    ontology_toolkit.domain
+    ontology_toolkit.store
+    ontology_toolkit.extractors
+    ontology_toolkit.governance
+    ontology_toolkit.verify
+    ontology_toolkit.context
+forbidden_modules =
+    ontology_toolkit.mcp
+    ontology_toolkit.cli
+    ontology_toolkit.ui

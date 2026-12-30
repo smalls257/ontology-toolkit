@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ontology Explorer (Alt C) — Metro Schematic &amp; 3-Level Semantic Zoom</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body {
+    background-color: #f4f1ea;
+    color: #131c26;
+    font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    overflow: hidden;
+  }
+  .blueprint-stage {
+    background-color: #f4f1ea;
+    background-image:
+      linear-gradient(to right, rgba(19, 28, 38, 0.055) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(19, 28, 38, 0.055) 1px, transparent 1px),
+      linear-gradient(to right, rgba(15, 118, 110, 0.11) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(15, 118, 110, 0.11) 1px, transparent 1px);
+    background-size: 24px 24px, 24px 24px, 120px 120px, 120px 120px;
+  }
+  .hud-card {
+    background: rgba(255, 255, 255, 0.93);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1.5px solid #d6d0c4;
+  }
+  .zoom-pill.active {
+    background-color: #131c26;
+    color: #ffffff;
+    border-color: #131c26;
+  }
+  .play-pill.active {
+    background-color: #0f766e;
+    color: #ffffff;
+    border-color: #0f766e;
+  }
+  @keyframes signalPulse {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.32); opacity: 0.7; }
+  }
+  .hotspot-pulse {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: signalPulse 1.8s ease-in-out infinite;
+  }
+  @keyframes march {
+    to { stroke-dashoffset: -24; }
+  }
+  .metro-active-dash {
+    stroke-dasharray: 8 4;
+    animation: march 0.65s linear infinite;
+  }
+</style>
+</head>
+<body class="antialiased h-screen w-screen flex flex-col select-none">
+
+<!-- Top Suite Navigation -->
+<div class="bg-[#131c26] text-[#e2e8f0] text-xs border-b border-slate-800 z-40 shrink-0">
+  <div class="max-w-[96rem] mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-2">
+      <span class="px-2 py-0.5 rounded bg-amber-600 text-white font-bold tracking-wide uppercase text-[0.75rem]">Explorer Alt C</span>
+      <span class="text-slate-300">IcePanel C4 Semantic Zoom + Harry Beck Metro Schematic + Live Flow Stepper</span>
+    </div>
+    <div class="flex flex-wrap items-center gap-3.5">
+      <a href="../index.html" class="text-slate-300 hover:text-white transition-colors">Hub</a>
+      <a href="user-journeys.html" class="text-slate-300 hover:text-white transition-colors">0. Journeys</a>
+      <a href="ontology-visualizer.html" class="text-slate-300 hover:text-white transition-colors">1A. Card Lenses</a>
+      <a href="ontology-explorer-constellation.html" class="text-teal-300 hover:text-teal-200 font-semibold transition-colors">&larr; 1B. Constellation Canvas</a>
+      <a href="ontology-explorer-blueprint.html" class="text-amber-300 font-bold">1C. Metro &amp; Semantic Zoom</a>
+      <a href="mcp-workbench.html" class="text-slate-300 hover:text-white transition-colors">2. MCP Workbench</a>
+    </div>
+  </div>
+</div>
+
+<!-- Full-Viewport Blueprint Schematic Stage -->
+<div class="relative flex-1 w-full overflow-hidden blueprint-stage flex flex-col">
+
+  <!-- Top Control Deck: 3-Level Semantic Zoom + Route Playbook -->
+  <div class="z-30 px-4 pt-3 flex flex-wrap items-center justify-between gap-3 pointer-events-none">
+    <!-- Left: 3-Level Semantic Zoom Switcher -->
+    <div class="hud-card rounded-2xl p-1.5 shadow-lg flex flex-wrap items-center gap-1.5 pointer-events-auto">
+      <span class="text-[0.72rem] font-extrabold uppercase tracking-wider text-[#52606d] px-2.5">Semantic Zoom:</span>
+      <button onclick="setZoomLevel(1)" id="zbtn-1" class="zoom-pill px-3 py-1.5 rounded-xl text-xs font-bold border border-transparent hover:bg-[#faf8f5] transition-all">
+        L1 &bull; Context Trunks <span class="font-normal opacity-75">(30,000 ft)</span>
+      </button>
+      <button onclick="setZoomLevel(2)" id="zbtn-2" class="zoom-pill active px-3 py-1.5 rounded-xl text-xs font-bold border border-transparent transition-all">
+        L2 &bull; Metro Relationship Map <span class="font-normal opacity-80">(Stations &amp; Lines)</span>
+      </button>
+      <button onclick="setZoomLevel(3)" id="zbtn-3" class="zoom-pill px-3 py-1.5 rounded-xl text-xs font-bold border border-transparent hover:bg-[#faf8f5] transition-all">
+        L3 &bull; Entity Chip X-Ray <span class="font-normal opacity-75">(State &amp; Ports)</span>
+      </button>
+    </div>
+
+    <!-- Right: Playable Route / Race Scenarios (Active in L2) & Entity Picker (Active in L3) -->
+    <div id="l2PlayControls" class="hud-card rounded-2xl p-1.5 shadow-lg flex flex-wrap items-center gap-1.5 pointer-events-auto">
+      <span class="text-[0.72rem] font-extrabold uppercase tracking-wider text-[#0f766e] px-2">Run Play:</span>
+      <button onclick="selectPlay('all')" id="play-all" class="play-pill active px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all">All Lines</button>
+      <button onclick="selectPlay('order_to_cash')" id="play-order_to_cash" class="play-pill px-2.5 py-1.5 rounded-xl text-xs font-semibold hover:bg-[#faf8f5] transition-all">Order-to-Cash Flow</button>
+      <button onclick="selectPlay('race_bug')" id="play-race_bug" class="play-pill px-2.5 py-1.5 rounded-xl text-xs font-semibold text-[#be123c] hover:bg-rose-50 transition-all">&#x26A1; Late-Webhook Race (BFS)</button>
+      <button onclick="selectPlay('sql_drift')" id="play-sql_drift" class="play-pill px-2.5 py-1.5 rounded-xl text-xs font-semibold text-[#b45309] hover:bg-amber-50 transition-all">&#x26A0; Illegal SQL Bypass</button>
+    </div>
+
+    <div id="l3ChipControls" class="hidden hud-card rounded-2xl p-1.5 shadow-lg flex flex-wrap items-center gap-1.5 pointer-events-auto">
+      <span class="text-[0.72rem] font-extrabold uppercase tracking-wider text-[#0f766e] px-2">Inspect Entity Chip:</span>
+      <button onclick="selectChip('ent_invoice')" id="chip-ent_invoice" class="play-pill active px-3 py-1.5 rounded-xl text-xs font-bold">Billing::Invoice</button>
+      <button onclick="selectChip('ent_order')" id="chip-ent_order" class="play-pill px-3 py-1.5 rounded-xl text-xs font-bold">Checkout::Order</button>
+      <button onclick="selectChip('ent_tenant')" id="chip-ent_tenant" class="play-pill px-3 py-1.5 rounded-xl text-xs font-bold">Identity::Tenant</button>
+    </div>
+  </div>
+
+  <!-- Step-by-Step Presenter Bar (Appears when a Play is active in L2) -->
+  <div id="stepWalkBar" class="hidden mx-auto mt-2.5 z-30 hud-card rounded-2xl px-4 py-2.5 shadow-xl max-w-4xl w-[94%] flex flex-wrap items-center justify-between gap-3">
+    <div class="space-y-0.5 max-w-2xl">
+      <div class="flex items-center gap-2">
+        <span id="walkBadge" class="text-[0.72rem] font-extrabold uppercase px-2 py-0.5 rounded bg-[#0f766e] text-white"></span>
+        <span id="walkTitle" class="text-xs font-bold text-[#131c26]"></span>
+      </div>
+      <p id="walkText" class="text-xs text-[#3e4c59]"></p>
+    </div>
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button onclick="walkStepDelta(-1)" class="px-2.5 py-1.5 rounded-xl bg-[#faf8f5] border border-[#d6d0c4] hover:bg-[#e7e2d9] text-xs font-bold">&larr; Prev</button>
+      <span id="walkCounter" class="text-xs font-mono font-bold px-2">1 / 5</span>
+      <button onclick="walkStepDelta(1)" class="px-3 py-1.5 rounded-xl bg-[#131c26] text-white hover:bg-[#0f766e] text-xs font-bold">Next Hop &rarr;</button>
+    </div>
+  </div>
+
+  <!-- Center Responsive Schematic SVG Stage -->
+  <div class="flex-1 w-full flex items-center justify-center p-3 overflow-auto">
+    <svg id="blueprintSvg" viewBox="0 0 1240 660" class="w-full h-full max-w-[1320px] max-h-[720px] drop-shadow-sm"></svg>
+  </div>
+
+  <!-- Bottom Bar: Axis Meaning + Synchronized Mini Coupling Matrix (DSM) -->
+  <div class="z-30 px-4 pb-3 flex flex-wrap items-end justify-between gap-3 pointer-events-none">
+    <!-- Fixed Spatial Memory Axis Key -->
+    <div class="hud-card rounded-2xl px-4 py-2.5 shadow-md pointer-events-auto text-xs flex flex-wrap items-center gap-4">
+      <div>
+        <span class="font-extrabold text-[#131c26]">Pinned Spatial Grammar:</span>
+        <span class="text-[#52606d] ml-1">Left &rarr; Right = Customer Lifecycle &bull; Top &rarr; Bottom = Services &rarr; Core Entities &rarr; Events &amp; Rules</span>
+      </div>
+      <div class="flex items-center gap-3 border-l border-[#d6d0c4] pl-3">
+        <span class="flex items-center gap-1.5 font-semibold"><span class="w-4 h-1.5 rounded bg-[#0d9488] inline-block"></span> Owns/Mutates</span>
+        <span class="flex items-center gap-1.5 font-semibold"><span class="w-4 h-1.5 rounded bg-[#2563eb] inline-block"></span> Domain Link</span>
+        <span class="flex items-center gap-1.5 font-semibold"><span class="w-4 h-1.5 rounded bg-[#d97706] inline-block"></span> Async Event Line</span>
+        <span class="flex items-center gap-1.5 font-semibold text-[#be123c]"><span class="w-3 h-3 rotate-45 bg-[#ec4899] inline-block"></span> Drift Hotspot</span>
+      </div>
+    </div>
+
+    <!-- Linked Mini Coupling Matrix (DSM) — Hover Cell to Brush Schematic! -->
+    <div class="hud-card rounded-2xl p-3 shadow-lg pointer-events-auto hidden xl:block">
+      <div class="flex items-center justify-between mb-1.5">
+        <span class="text-[0.72rem] font-extrabold uppercase tracking-wider text-[#131c26]">Coupling Matrix (Hover to Brush)</span>
+        <span class="text-[0.72rem] text-[#52606d]">Provider &rarr;</span>
+      </div>
+      <div id="miniDsmGrid" class="grid grid-cols-5 gap-1 text-[0.72rem] font-mono text-center"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ============================================================================
+// PINNED METRO SCHEMATIC COORDINATES (POSITIONS NEVER RE-FLOW RANDOMLY!)
+// ============================================================================
+const DISTRICTS = [
+  { id: "identity", num: "ZONE 1", name: "IDENTITY & TENANCY", owner: "@identity-platform", x: 40, y: 36, w: 265, h: 584, accent: "#0284c7", fill: "rgba(2, 132, 199, 0.045)" },
+  { id: "checkout", num: "ZONE 2", name: "CHECKOUT & ORDERS", owner: "@checkout-eng", x: 335, y: 36, w: 275, h: 584, accent: "#7c3aed", fill: "rgba(124, 58, 237, 0.045)" },
+  { id: "billing", num: "ZONE 3", name: "BILLING & LEDGER", owner: "@billing-core", x: 640, y: 36, w: 295, h: 584, accent: "#0d9488", fill: "rgba(13, 148, 136, 0.055)" },
+  { id: "platform", num: "ZONE 4", name: "POST-SETTLEMENT", owner: "@platform-infra", x: 965, y: 36, w: 235, h: 584, accent: "#d97706", fill: "rgba(217, 119, 6, 0.05)" }
+];
+
+const STATIONS = {
+  // Top Row: Services (y ~ 155)
+  svc_identity: { id: "svc_identity", label: "identity-api", sub: "Tier-0 Auth", kind: "Service", zone: "identity", x: 172, y: 155 },
+  svc_checkout: { id: "svc_checkout", label: "checkout-worker", sub: "Fulfillment + Cron", kind: "Service", zone: "checkout", x: 472, y: 155, drift: true },
+  svc_billing:  { id: "svc_billing",  label: "billing-api", sub: "Ledger Mutator", kind: "Service", zone: "billing", x: 785, y: 155 },
+  svc_notify:   { id: "svc_notify",   label: "receipt-notifier", sub: "PDF Mailer", kind: "Service", zone: "platform", x: 1082, y: 155 },
+
+  // Middle Row: Major Entity Interchange Stations (y ~ 340)
+  ent_tenant:  { id: "ent_tenant",  label: "Identity::Tenant", sub: "UUIDv7 • 3 states", kind: "Entity", zone: "identity", x: 172, y: 340 },
+  ent_order:   { id: "ent_order",   label: "Checkout::Order", sub: "4 states • Cart->Confirmed", kind: "Entity", zone: "checkout", x: 472, y: 340 },
+  ent_invoice: { id: "ent_invoice", label: "Billing::Invoice", sub: "Immutable • 4 states", kind: "Entity", zone: "billing", x: 745, y: 340 },
+  ent_credit:  { id: "ent_credit",  label: "CreditNote", sub: "Refund Adjustment", kind: "Entity", zone: "billing", x: 875, y: 455 },
+
+  // Bottom Row: Async Event Express Line & ADR Shields (y ~ 525)
+  evt_pay_auth: { id: "evt_pay_auth", label: "evt:PaymentAuthorized", sub: "Kafka • at-least-once", kind: "Event", zone: "checkout", x: 472, y: 525 },
+  adr_011:      { id: "adr_011",      label: "ADR-011 & ADR-014", sub: "DB Isolation + Immutability", kind: "ADR", zone: "billing", x: 710, y: 535 },
+  evt_inv_paid: { id: "evt_inv_paid", label: "evt:InvoicePaid", sub: "Kafka • triggers PDF", kind: "Event", zone: "platform", x: 1082, y: 525 }
+};
+
+// Harry Beck 45-degree / orthogonal metro polylines!
+const METRO_TRACKS = [
+  { id: "t_id_own", fromZone: "identity", toZone: "identity", points: "M 172 185 L 172 302", color: "#0d9488", width: 5, label: "OWNS", lx: 140, ly: 245 },
+  { id: "t_ten_ord", fromZone: "identity", toZone: "checkout", points: "M 248 340 L 396 340", color: "#2563eb", width: 5, label: "PLACES (1:N)", lx: 322, ly: 324 },
+  { id: "t_ten_inv", fromZone: "identity", toZone: "billing", points: "M 215 368 L 255 408 L 635 408 L 685 358", color: "#2563eb", width: 4, label: "BILLED ON (tenant_id)", lx: 445, ly: 396 },
+  { id: "t_chk_own", fromZone: "checkout", toZone: "checkout", points: "M 472 185 L 472 302", color: "#0d9488", width: 5, label: "ORCHESTRATES", lx: 526, ly: 245 },
+  { id: "t_ord_evt", fromZone: "checkout", toZone: "checkout", points: "M 472 376 L 472 496", color: "#d97706", width: 5, label: "EMITS", lx: 440, ly: 442 },
+  { id: "t_evt_bil", fromZone: "checkout", toZone: "billing", points: "M 548 525 L 595 525 L 645 475 L 645 205 L 685 165 L 725 165", color: "#d97706", width: 5, label: "TRIGGERS ISSUANCE", lx: 605, ly: 285 },
+  { id: "t_bil_own", fromZone: "billing", toZone: "billing", points: "M 785 185 L 785 255 L 745 295 L 745 304", color: "#0d9488", width: 5, label: "SOLE MUTATOR", lx: 830, ly: 245 },
+  { id: "t_crd_inv", fromZone: "billing", toZone: "billing", points: "M 835 455 L 790 455 L 745 410 L 745 376", color: "#2563eb", width: 3.5, label: "ADJUSTS", lx: 810, ly: 438 },
+  { id: "t_adr_inv", fromZone: "billing", toZone: "billing", points: "M 710 505 L 710 430 L 732 408 L 732 376", color: "#4f46e5", width: 3.5, dash: "6 5", label: "LOCKS DB", lx: 675, ly: 462 },
+  { id: "t_inv_evt", fromZone: "billing", toZone: "platform", points: "M 815 340 L 915 340 L 985 410 L 985 485 L 1025 525 L 1015 525", color: "#d97706", width: 5, label: "EMITS SETTLED", lx: 938, ly: 368 },
+  { id: "t_evt_not", fromZone: "platform", toZone: "platform", points: "M 1082 495 L 1082 185", color: "#d97706", width: 5, label: "TRIGGERS PDF", lx: 1134, ly: 345 },
+  { id: "t_not_id",  fromZone: "platform", toZone: "identity", points: "M 1082 125 L 1052 95 L 202 95 L 172 125", color: "#64748b", width: 3, dash: "5 5", label: "GET /v1/tenants/{id} (Contact Lookup)", lx: 625, ly: 83 },
+  // ILLEGAL SQL DRIFT TRACK + HOTSPOT!
+  { id: "t_sql_drift", fromZone: "checkout", toZone: "billing", points: "M 538 155 L 590 155 L 715 280 L 730 304", color: "#e11d48", width: 4.5, dash: "8 5", label: "ILLEGAL SQL SELECT (reconcile.ts:84)", lx: 655, ly: 204, hotspot: { x: 652, y: 218, code: "DRIFT-01" } }
+];
+
+// Playable discrete step-by-step journeys over the pinned metro formation
+const PLAYS = {
+  order_to_cash: {
+    badge: "Happy-Path Play",
+    steps: [
+      { title: "Step 1: Tenant Context Established", text: "identity-api issues a tenant_id JWT for Identity::Tenant (Zone 1).", tracks: ["t_id_own", "t_ten_ord"], station: "ent_tenant", puck: { x: 248, y: 340 } },
+      { title: "Step 2: Buyer Confirms Checkout::Order", text: "checkout-worker transitions Order -> payment_pending and confirms PSP hold.", tracks: ["t_ten_ord", "t_chk_own"], station: "ent_order", puck: { x: 472, y: 340 } },
+      { title: "Step 3: Async Event Crosses Context Boundary", text: "Order emits evt:PaymentAuthorized onto the Amber Express Event track.", tracks: ["t_ord_evt", "t_evt_bil"], station: "evt_pay_auth", puck: { x: 595, y: 525 } },
+      { title: "Step 4: Billing Issues Immutable Invoice", text: "billing-api consumes PaymentAuthorized and creates Billing::Invoice (draft -> issued -> paid).", tracks: ["t_evt_bil", "t_bil_own"], station: "ent_invoice", puck: { x: 745, y: 340 } },
+      { title: "Step 5: Post-Settlement Receipt Delivery", text: "Billing::Invoice emits evt:InvoicePaid -> receipt-notifier fetches Tenant contact and sends tax PDF.", tracks: ["t_inv_evt", "t_evt_not", "t_not_id"], station: "svc_notify", puck: { x: 1082, y: 155 } }
+    ]
+  },
+  race_bug: {
+    badge: "BFS / TLC Counterexample",
+    steps: [
+      { title: "Hop 1: Buyer Pays on External PSP, Network Stalls", text: "Checkout::Order sits in payment_pending while webhook sits delayed in transit.", tracks: ["t_chk_own"], station: "ent_order", puck: { x: 472, y: 260 } },
+      { title: "Hop 2: 10-Minute Hold Expiry Timer Fires First!", text: "checkout-worker's timer transitions Checkout::Order -> CANCELED.", tracks: ["t_chk_own"], station: "ent_order", puck: { x: 472, y: 340 } },
+      { title: "Hop 3: Delayed At-Least-Once Webhook Arrives Late", text: "Late webhook emits evt:PaymentAuthorized down the Amber track anyway!", tracks: ["t_ord_evt", "t_evt_bil"], station: "evt_pay_auth", puck: { x: 645, y: 350 } },
+      { title: "Hop 4: INVARIANT BROKEN — Paid Invoice on Canceled Order!", text: "billing-api issues & settles Billing::Invoice = PAID while Order = CANCELED. Caught in 34ms by ont verify-flow!", tracks: ["t_evt_bil", "t_bil_own"], station: "ent_invoice", puck: { x: 745, y: 340 } }
+    ]
+  },
+  sql_drift: {
+    badge: "Boundary Drift Alert",
+    steps: [
+      { title: "Hop 1: Normative Rule ADR-011 Locks Billing Tables", text: "ADR-011 states only svc:billing-api may read or write postgres://billing.invoices.", tracks: ["t_adr_inv", "t_bil_own"], station: "adr_011", puck: { x: 710, y: 470 } },
+      { title: "Hop 2: Observed AST Reveals Illegal Cross-Zone Wire!", text: "tree-sitter caught checkout-worker executing SELECT status, total_cents FROM billing.invoices at reconcile.ts:84.", tracks: ["t_sql_drift"], station: "svc_checkout", puck: { x: 652, y: 218 } },
+      { title: "Hop 3: Hidden Blast-Radius Consequence", text: "Renaming any column on Billing::Invoice in Zone 3 will crash Zone 2 nightly reconciliation unless routed through billing-api!", tracks: ["t_sql_drift", "t_chk_own"], station: "ent_invoice", puck: { x: 745, y: 340 } }
+    ]
+  }
+};
+
+// Level 3 Chip X-Ray Specifications
+const CHIP_SPECS = {
+  ent_invoice: {
+    zone: "ZONE 3 • BILLING & LEDGER",
+    title: "Billing::Invoice",
+    owner: "@billing-core",
+    table: "postgres://billing.invoices",
+    inPorts: [
+      { name: "issue_invoice()", guard: "on evt:PaymentAuthorized", targetState: "issued" },
+      { name: "record_settlement()", guard: "requires status == issued", targetState: "paid" },
+      { name: "void_invoice()", guard: "requires settled_cents == 0", targetState: "void" }
+    ],
+    states: [
+      { id: "draft", x: 430, y: 310, color: "#64748b" },
+      { id: "issued", x: 585, y: 310, color: "#0284c7" },
+      { id: "paid", x: 755, y: 245, color: "#0d9488" },
+      { id: "void", x: 755, y: 385, color: "#64748b" }
+    ],
+    stateEdges: [
+      { from: "draft", to: "issued", label: "issue()" },
+      { from: "issued", to: "paid", label: "settle()" },
+      { from: "issued", to: "void", label: "void()" }
+    ],
+    forbiddenArc: "ADR-014: total_cents IMMUTABLE once issued (use CreditNote)",
+    locks: ["ADR-011: Sole SQL Reader/Writer = svc:billing-api", "INV-BIL-01: Exactly 1 canonical tenant_id"],
+    outPorts: [
+      { name: "evt:InvoicePaid.v1", desc: "To receipt-notifier & entitlements", ok: true },
+      { name: "evt:InvoiceVoided.v1", desc: "To checkout audit log", ok: true },
+      { name: "DRIFT TAP: checkout-worker", desc: "Illegal SQL SELECT at reconcile.ts:84!", ok: false }
+    ]
+  },
+  ent_order: {
+    zone: "ZONE 2 • CHECKOUT & ORDERS",
+    title: "Checkout::Order",
+    owner: "@checkout-eng",
+    table: "postgres://checkout.orders",
+    inPorts: [
+      { name: "lock_cart()", guard: "requires active Tenant", targetState: "cart_locked" },
+      { name: "confirm_checkout()", guard: "PSP token valid", targetState: "confirmed" },
+      { name: "expire_hold_timer()", guard: "10m timeout", targetState: "canceled" }
+    ],
+    states: [
+      { id: "cart_locked", x: 425, y: 310, color: "#64748b" },
+      { id: "pay_pending", x: 585, y: 310, color: "#d97706" },
+      { id: "confirmed", x: 755, y: 245, color: "#0d9488" },
+      { id: "canceled", x: 755, y: 385, color: "#e11d48" }
+    ],
+    stateEdges: [
+      { from: "cart_locked", to: "pay_pending", label: "submit()" },
+      { from: "pay_pending", to: "confirmed", label: "webhook()" },
+      { from: "pay_pending", to: "canceled", label: "10m timer" }
+    ],
+    forbiddenArc: "Line items locked once evt:PaymentAuthorized fires",
+    locks: ["ADR-002: Propagates canonical tenant_id", "FLOW-GUARD: Late webhook on canceled -> emit RefundRequested"],
+    outPorts: [
+      { name: "evt:PaymentAuthorized", desc: "Triggers Billing::Invoice issuance", ok: true },
+      { name: "evt:RefundRequested", desc: "Compensation on late webhook race", ok: true }
+    ]
+  },
+  ent_tenant: {
+    zone: "ZONE 1 • IDENTITY & TENANCY",
+    title: "Identity::Tenant",
+    owner: "@identity-platform",
+    table: "postgres://identity.tenants",
+    inPorts: [
+      { name: "provision_org()", guard: "signup flow", targetState: "provisioning" },
+      { name: "activate_tenant()", guard: "verified domain", targetState: "active" },
+      { name: "suspend_tenant()", guard: "admin / unpaid dunning", targetState: "suspended" }
+    ],
+    states: [
+      { id: "provisioning", x: 440, y: 310, color: "#64748b" },
+      { id: "active", x: 610, y: 250, color: "#0d9488" },
+      { id: "suspended", x: 760, y: 355, color: "#d97706" }
+    ],
+    stateEdges: [
+      { from: "provisioning", to: "active", label: "verify()" },
+      { from: "active", to: "suspended", label: "suspend()" }
+    ],
+    forbiddenArc: "Polysemy Guard: NEVER merge with Billing::LedgerAccount ('Account')",
+    locks: ["ADR-002: UUIDv7 immutable across all services", "Tier-0: Zero dependencies on downstream domains"],
+    outPorts: [
+      { name: "GET /v1/tenants/{id}", desc: "Read by receipt-notifier & gateway", ok: true },
+      { name: "JWT tenant_id claim", desc: "1:N anchor for Orders & Invoices", ok: true }
+    ]
+  }
+};
+
+let zoomLevel = 2; // 1 = Macro Trunks, 2 = Metro Schematic, 3 = Entity Chip X-Ray
+let activePlay = "all";
+let playStepIdx = 0;
+let activeChipId = "ent_invoice";
+let brushedPair = null; // { from: zoneId, to: zoneId }
+
+// ============================================================================
+// CONTROLS & SEMANTIC ZOOM TRANSITIONS
+// ============================================================================
+function setZoomLevel(lvl) {
+  zoomLevel = lvl;
+  [1, 2, 3].forEach(i => {
+    const b = document.getElementById("zbtn-" + i);
+    b.classList.toggle("active", i === lvl);
+  });
+
+  document.getElementById("l2PlayControls").classList.toggle("hidden", lvl !== 2);
+  document.getElementById("l3ChipControls").classList.toggle("hidden", lvl !== 3);
+  document.getElementById("stepWalkBar").classList.toggle("hidden", !(lvl === 2 && activePlay !== "all"));
+
+  const labels = { 1: "L1 Context Trunks", 2: "L2 Metro Relationship Map", 3: "L3 Entity Chip X-Ray" };
+  document.body.setAttribute("data-fb-view-key", "blueprint_L" + lvl);
+  document.body.setAttribute("data-fb-view-label", "Alt C Blueprint → " + labels[lvl]);
+
+  renderStage();
+}
+
+function selectPlay(playKey) {
+  activePlay = playKey;
+  playStepIdx = 0;
+  document.querySelectorAll("#l2PlayControls .play-pill").forEach(b => b.classList.remove("active"));
+  document.getElementById("play-" + playKey).classList.add("active");
+
+  const bar = document.getElementById("stepWalkBar");
+  if (playKey === "all") {
+    bar.classList.add("hidden");
+  } else {
+    bar.classList.remove("hidden");
+    updateWalkBar();
+  }
+  renderStage();
+}
+
+function walkStepDelta(d) {
+  const p = PLAYS[activePlay];
+  if (!p) return;
+  playStepIdx = (playStepIdx + d + p.steps.length) % p.steps.length;
+  updateWalkBar();
+  renderStage();
+}
+
+function updateWalkBar() {
+  const p = PLAYS[activePlay];
+  if (!p) return;
+  const st = p.steps[playStepIdx];
+  document.getElementById("walkBadge").textContent = p.badge;
+  document.getElementById("walkBadge").className =
+    "text-[0.72rem] font-extrabold uppercase px-2 py-0.5 rounded text-white " +
+    (activePlay === "race_bug" ? "bg-[#e11d48]" : activePlay === "sql_drift" ? "bg-[#b45309]" : "bg-[#0f766e]");
+  document.getElementById("walkTitle").textContent = st.title;
+  document.getElementById("walkText").textContent = st.text;
+  document.getElementById("walkCounter").textContent = `${playStepIdx + 1} / ${p.steps.length}`;
+}
+
+function selectChip(chipId) {
+  activeChipId = chipId;
+  document.querySelectorAll("#l3ChipControls .play-pill").forEach(b => b.classList.remove("active"));
+  const btn = document.getElementById("chip-" + chipId);
+  if (btn) btn.classList.add("active");
+  if (zoomLevel !== 3) setZoomLevel(3);
+  else renderStage();
+}
+
+// ============================================================================
+// MAIN SVG DISPATCHER (L1 vs L2 vs L3)
+// ============================================================================
+function renderStage() {
+  if (zoomLevel === 1) renderLevel1Macro();
+  else if (zoomLevel === 2) renderLevel2Metro();
+  else renderLevel3Chip();
+}
+
+// ----------------------------------------------------------------------------
+// LEVEL 1: MACRO BOUNDED-CONTEXT TRUNKS (30,000 FT)
+// ----------------------------------------------------------------------------
+function renderLevel1Macro() {
+  const svg = document.getElementById("blueprintSvg");
+  const boxes = [
+    { id: "identity", x: 70,  y: 190, w: 230, h: 260, title: "Identity & Tenancy", team: "@identity-platform", entities: 1, svcs: 1, status: "Clean", accent: "#0284c7" },
+    { id: "checkout", x: 375, y: 190, w: 230, h: 260, title: "Checkout & Orders", team: "@checkout-eng", entities: 1, svcs: 1, status: "1 SQL Leak Outbound", accent: "#7c3aed", alert: true },
+    { id: "billing",  x: 680, y: 190, w: 230, h: 260, title: "Billing & Ledger", team: "@billing-core", entities: 2, svcs: 1, status: "ADR-011 Protected", accent: "#0d9488" },
+    { id: "platform", x: 975, y: 190, w: 205, h: 260, title: "Post-Settlement", team: "@platform-infra", entities: 0, svcs: 1, status: "1 Unindexed Repo", accent: "#d97706" }
+  ];
+
+  svg.innerHTML = `
+    <defs>
+      <marker id="m-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#2563eb"/></marker>
+      <marker id="m-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#d97706"/></marker>
+      <marker id="m-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#e11d48"/></marker>
+    </defs>
+
+    <text x="620" y="56" text-anchor="middle" fill="#131c26" font-size="18" font-weight="800">LEVEL 1 — MACRO BOUNDED-CONTEXT TRUNK COUPLING (CLICK ANY DISTRICT TO ZOOM IN)</text>
+    <text x="620" y="80" text-anchor="middle" fill="#52606d" font-size="13">Aggregates 13 fine-grained edges into 5 architectural trunk conduits so cross-team coupling &amp; leaks jump out immediately.</text>
+
+    <!-- Trunk Conduits -->
+    <g>
+      <!-- Identity -> Checkout -->
+      <path d="M 300 295 L 370 295" stroke="#2563eb" stroke-width="10" stroke-linecap="round" marker-end="url(#m-blue)"/>
+      <rect x="298" y="258" width="76" height="24" rx="8" fill="#fff" stroke="#2563eb" stroke-width="1.5"/>
+      <text x="336" y="274" text-anchor="middle" fill="#1d4ed8" font-size="11" font-weight="800">1:N Orders</text>
+
+      <!-- Identity -> Billing (Underneath trunk) -->
+      <path d="M 185 450 L 185 535 L 795 535 L 795 455" fill="none" stroke="#2563eb" stroke-width="7" stroke-linejoin="round" marker-end="url(#m-blue)"/>
+      <rect x="420" y="521" width="145" height="26" rx="8" fill="#fff" stroke="#2563eb" stroke-width="1.5"/>
+      <text x="492" y="538" text-anchor="middle" fill="#1d4ed8" font-size="11" font-weight="800">1:N tenant_id Anchor</text>
+
+      <!-- Checkout -> Billing (Valid Event Trunk) -->
+      <path d="M 605 350 L 675 350" stroke="#d97706" stroke-width="10" stroke-linecap="round" marker-end="url(#m-amber)"/>
+      <rect x="588" y="366" width="110" height="24" rx="8" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+      <text x="643" y="382" text-anchor="middle" fill="#b45309" font-size="10.5" font-weight="800">PaymentAuthorized</text>
+
+      <!-- Checkout -> Billing (ILLEGAL SQL TRUNK!) -->
+      <path d="M 605 245 L 675 245" stroke="#e11d48" stroke-width="6" class="metro-active-dash" marker-end="url(#m-red)"/>
+      <rect x="576" y="206" width="134" height="26" rx="8" fill="#fff1f2" stroke="#e11d48" stroke-width="2"/>
+      <text x="643" y="223" text-anchor="middle" fill="#be123c" font-size="10.5" font-weight="900">! 1 ILLEGAL SQL BYPASS</text>
+
+      <!-- Billing -> Platform -->
+      <path d="M 910 320 L 970 320" stroke="#d97706" stroke-width="9" stroke-linecap="round" marker-end="url(#m-amber)"/>
+      <rect x="896" y="282" width="92" height="24" rx="8" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+      <text x="942" y="298" text-anchor="middle" fill="#b45309" font-size="10.5" font-weight="800">InvoicePaid</text>
+
+      <!-- Platform -> Identity (Top return lookup) -->
+      <path d="M 1075 190 L 1075 128 L 185 128 L 185 185" fill="none" stroke="#64748b" stroke-width="3.5" stroke-dasharray="6 6"/>
+      <rect x="550" y="115" width="165" height="24" rx="8" fill="#fff" stroke="#64748b" stroke-width="1.2"/>
+      <text x="632" y="131" text-anchor="middle" fill="#334155" font-size="10.5" font-weight="700">GET /v1/tenants (Contact)</text>
+    </g>
+
+    <!-- District Blocks -->
+    ${boxes.map(b => `
+      <g class="cursor-pointer" onclick="setZoomLevel(2)">
+        <rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="22" fill="#ffffff" stroke="${b.alert ? '#e11d48' : b.accent}" stroke-width="3"/>
+        <rect x="${b.x}" y="${b.y}" width="${b.w}" height="46" rx="20" fill="${b.accent}" fill-opacity="0.12"/>
+        <text x="${b.x + 18}" y="${b.y + 29}" fill="${b.accent}" font-size="13.5" font-weight="900">${b.title}</text>
+        <text x="${b.x + 18}" y="${b.y + 74}" fill="#52606d" font-size="12" font-weight="700">Owner: ${b.team}</text>
+        <text x="${b.x + 18}" y="${b.y + 108}" fill="#131c26" font-size="13" font-weight="700">&bull; ${b.entities} Canonical Entities</text>
+        <text x="${b.x + 18}" y="${b.y + 134}" fill="#131c26" font-size="13" font-weight="700">&bull; ${b.svcs} Runtime Services</text>
+        <rect x="${b.x + 18}" y="${b.y + 168}" width="${b.w - 36}" height="32" rx="10" fill="${b.alert ? '#fff1f2' : '#f0fdfa'}" stroke="${b.alert ? '#fda4af' : '#99f6e4'}"/>
+        <text x="${b.x + b.w / 2}" y="${b.y + 188}" text-anchor="middle" fill="${b.alert ? '#be123c' : '#0f766e'}" font-size="11.5" font-weight="800">${b.status}</text>
+        <text x="${b.x + b.w / 2}" y="${b.y + 234}" text-anchor="middle" fill="#64748b" font-size="11" font-weight="700">Click to open Metro Stations &rarr;</text>
+      </g>
+    `).join("")}
+  `;
+}
+
+// ----------------------------------------------------------------------------
+// LEVEL 2: HARRY BECK 45-DEGREE METRO SCHEMATIC + FLOW STEPPER
+// ----------------------------------------------------------------------------
+function renderLevel2Metro() {
+  const svg = document.getElementById("blueprintSvg");
+  const playObj = activePlay !== "all" ? PLAYS[activePlay] : null;
+  const activeStep = playObj ? playObj.steps[playStepIdx] : null;
+  const litTracks = activeStep ? new Set(activeStep.tracks) : null;
+
+  // District Columns
+  const zonesSvg = DISTRICTS.map(d => `
+    <g>
+      <rect x="${d.x}" y="${d.y}" width="${d.w}" height="${d.h}" rx="20" fill="${d.fill}" stroke="${d.accent}" stroke-opacity="0.35" stroke-width="1.8" stroke-dasharray="8 6"/>
+      <text x="${d.x + 16}" y="${d.y + 26}" fill="${d.accent}" font-size="11" font-weight="900" letter-spacing="1.4">${d.num} &bull; ${d.name}</text>
+      <text x="${d.x + 16}" y="${d.y + 44}" fill="#64748b" font-size="11" font-weight="600">${d.owner}</text>
+    </g>
+  `).join("");
+
+  // Metro Tracks
+  const tracksSvg = METRO_TRACKS.map(t => {
+    let opacity = 0.92;
+    let extraCls = t.id === "t_sql_drift" ? "metro-active-dash" : "";
+    let width = t.width;
+
+    if (litTracks) {
+      if (litTracks.has(t.id)) {
+        opacity = 1;
+        width = t.width + 2.2;
+        extraCls = "metro-active-dash";
+      } else {
+        opacity = 0.14;
+        extraCls = "";
+      }
+    } else if (brushedPair) {
+      const match = t.fromZone === brushedPair.from && t.toZone === brushedPair.to;
+      opacity = match ? 1 : 0.12;
+      if (match) width = t.width + 2.5;
+    }
+
+    const dashAttr = (!extraCls && t.dash) ? `stroke-dasharray="${t.dash}"` : "";
+    const labelW = t.label.length * 6.5 + 16;
+    const isDrift = t.id === "t_sql_drift";
+
+    const hotspotSvg = t.hotspot ? `
+      <g class="hotspot-pulse cursor-pointer" onclick="selectPlay('sql_drift')">
+        <rect x="${t.hotspot.x - 13}" y="${t.hotspot.y - 13}" width="26" height="26" rx="4" transform="rotate(45 ${t.hotspot.x} ${t.hotspot.y})" fill="#ec4899" stroke="#ffffff" stroke-width="2.5"/>
+        <text x="${t.hotspot.x}" y="${t.hotspot.y + 4}" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="900">!</text>
+      </g>
+    ` : "";
+
+    return `
+      <g style="opacity:${opacity}; transition: opacity 0.2s ease">
+        <path d="${t.points}" fill="none" stroke="${t.color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" ${dashAttr} class="${extraCls}"/>
+        <rect x="${t.lx - labelW / 2}" y="${t.ly - 10}" width="${labelW}" height="20" rx="6" fill="${isDrift ? '#fff1f2' : '#ffffff'}" stroke="${t.color}" stroke-width="1.3"/>
+        <text x="${t.lx}" y="${t.ly + 4}" text-anchor="middle" fill="${isDrift ? '#be123c' : '#131c26'}" font-size="10" font-weight="800" font-family="ui-monospace, monospace">${t.label}</text>
+        ${hotspotSvg}
+      </g>
+    `;
+  }).join("");
+
+  // Metro Stations
+  const stationsSvg = Object.values(STATIONS).map(s => {
+    const isSpotlit = !activeStep || activeStep.station === s.id;
+    const canZoomChip = ["ent_invoice", "ent_order", "ent_tenant"].includes(s.id);
+    const clickHandler = canZoomChip ? `onclick="selectChip('${s.id}')"` : "";
+
+    if (s.kind === "Entity") {
+      // Iconic Metro Interchange Station (Double-ring bullseye + architectural plaque)
+      return `
+        <g class="${canZoomChip ? 'cursor-pointer' : ''}" ${clickHandler} transform="translate(${s.x}, ${s.y})">
+          <rect x="-78" y="-34" width="156" height="68" rx="22" fill="#ffffff" stroke="${activeStep?.station === s.id ? '#e11d48' : '#0f766e'}" stroke-width="${activeStep?.station === s.id ? 4 : 3}"/>
+          <circle cx="-54" cy="0" r="11" fill="#0f766e"/>
+          <circle cx="-54" cy="0" r="5" fill="#ffffff"/>
+          <text x="-34" y="-6" fill="#131c26" font-size="13" font-weight="900">${s.label}</text>
+          <text x="-34" y="11" fill="#52606d" font-size="10.5" font-weight="600">${s.sub}</text>
+          ${canZoomChip ? `<text x="-34" y="25" fill="#0f766e" font-size="9.5" font-weight="800">Click for L3 X-Ray &rarr;</text>` : ""}
+        </g>
+      `;
+    } else if (s.kind === "Service") {
+      return `
+        <g transform="translate(${s.x}, ${s.y})">
+          <rect x="-70" y="-26" width="140" height="52" rx="10" fill="#131c26" stroke="${s.drift ? '#e11d48' : '#334155'}" stroke-width="${s.drift ? 3 : 2}"/>
+          <text x="0" y="-5" text-anchor="middle" fill="#ffffff" font-size="12.5" font-weight="800" font-family="ui-monospace, monospace">${s.label}</text>
+          <text x="0" y="13" text-anchor="middle" fill="${s.drift ? '#fda4af' : '#94a3b8'}" font-size="10" font-weight="600">${s.sub}</text>
+        </g>
+      `;
+    } else if (s.kind === "Event") {
+      return `
+        <g transform="translate(${s.x}, ${s.y})">
+          <rect x="-78" y="-24" width="156" height="48" rx="24" fill="#fffbeb" stroke="#d97706" stroke-width="2.5"/>
+          <text x="0" y="-4" text-anchor="middle" fill="#92400e" font-size="11.5" font-weight="800">${s.label}</text>
+          <text x="0" y="12" text-anchor="middle" fill="#b45309" font-size="9.8" font-weight="600">${s.sub}</text>
+        </g>
+      `;
+    } else {
+      return `
+        <g transform="translate(${s.x}, ${s.y})">
+          <rect x="-74" y="-24" width="148" height="48" rx="10" fill="#eef2ff" stroke="#4f46e5" stroke-width="2"/>
+          <text x="0" y="-4" text-anchor="middle" fill="#312e81" font-size="12" font-weight="800">${s.label}</text>
+          <text x="0" y="12" text-anchor="middle" fill="#4338ca" font-size="9.8" font-weight="600">${s.sub}</text>
+        </g>
+      `;
+    }
+  }).join("");
+
+  // Active Play Signal Puck
+  const puckSvg = activeStep && activeStep.puck ? `
+    <g transform="translate(${activeStep.puck.x}, ${activeStep.puck.y})">
+      <circle r="22" fill="${activePlay === 'race_bug' ? '#e11d48' : '#0f766e'}" fill-opacity="0.22" class="hotspot-pulse"/>
+      <circle r="9" fill="${activePlay === 'race_bug' ? '#e11d48' : '#0f766e'}" stroke="#ffffff" stroke-width="3"/>
+    </g>
+  ` : "";
+
+  svg.innerHTML = zonesSvg + tracksSvg + stationsSvg + puckSvg;
+}
+
+// ----------------------------------------------------------------------------
+// LEVEL 3: MICRO ENTITY IC CHIP X-RAY (PORTS + STATE MACHINE + LOCKS)
+// ----------------------------------------------------------------------------
+function renderLevel3Chip() {
+  const svg = document.getElementById("blueprintSvg");
+  const c = CHIP_SPECS[activeChipId];
+
+  const getSt = (id) => c.states.find(s => s.id === id);
+
+  svg.innerHTML = `
+    <defs>
+      <marker id="chip-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0f766e"/></marker>
+    </defs>
+
+    <!-- Back Button -->
+    <g class="cursor-pointer" onclick="setZoomLevel(2)">
+      <rect x="44" y="34" width="190" height="36" rx="10" fill="#131c26"/>
+      <text x="139" y="57" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="800">&larr; Zoom Out to L2 Metro</text>
+    </g>
+
+    <text x="620" y="54" text-anchor="middle" fill="#0f766e" font-size="12" font-weight="900" letter-spacing="1.6">${c.zone} &bull; LEVEL 3 ENTITY SCHEMATIC X-RAY</text>
+    <text x="620" y="82" text-anchor="middle" fill="#131c26" font-size="22" font-weight="900">${c.title} <tspan fill="#64748b" font-size="14" font-weight="600">(${c.owner} &bull; ${c.table})</tspan></text>
+
+    <!-- Central IC Chip Die -->
+    <rect x="340" y="160" width="530" height="340" rx="28" fill="#ffffff" stroke="#131c26" stroke-width="3.5"/>
+    <rect x="360" y="180" width="490" height="300" rx="20" fill="#faf8f5" stroke="#d6d0c4" stroke-width="1.5"/>
+    <text x="382" y="208" fill="#52606d" font-size="11" font-weight="900" letter-spacing="1.3">INTERNAL LIFECYCLE STATE MACHINE</text>
+
+    <!-- Top Invariant Lock Pins -->
+    ${c.locks.map((lk, i) => {
+      const lx = 395 + i * 245;
+      return `
+        <g>
+          <line x1="${lx + 100}" y1="128" x2="${lx + 100}" y2="160" stroke="#4f46e5" stroke-width="3.5"/>
+          <rect x="${lx}" y="98" width="225" height="32" rx="8" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.8"/>
+          <text x="${lx + 112}" y="118" text-anchor="middle" fill="#312e81" font-size="10.5" font-weight="800">&#x1F512; ${lk}</text>
+        </g>
+      `;
+    }).join("")}
+
+    <!-- Left Inbound Action Contract Ports -->
+    <text x="175" y="188" text-anchor="middle" fill="#0f766e" font-size="11.5" font-weight="900" letter-spacing="1">INBOUND ACTION PORTS</text>
+    ${c.inPorts.map((p, idx) => {
+      const py = 235 + idx * 86;
+      return `
+        <g>
+          <rect x="44" y="${py - 26}" width="248" height="54" rx="12" fill="#ffffff" stroke="#0f766e" stroke-width="2.2"/>
+          <text x="60" y="${py - 4}" fill="#131c26" font-size="12.5" font-weight="800" font-family="ui-monospace, monospace">&#x26A1; ${p.name}</text>
+          <text x="60" y="${py + 14}" fill="#52606d" font-size="10.5" font-weight="600">${p.guard}</text>
+          <line x1="292" y1="${py}" x2="340" y2="${py}" stroke="#0f766e" stroke-width="4"/>
+          <circle cx="340" cy="${py}" r="6" fill="#0f766e"/>
+        </g>
+      `;
+    }).join("")}
+
+    <!-- State Machine Transitions Inside Die -->
+    ${c.stateEdges.map(e => {
+      const s1 = getSt(e.from);
+      const s2 = getSt(e.to);
+      const mx = (s1.x + s2.x) / 2;
+      const my = (s1.y + s2.y) / 2;
+      return `
+        <g>
+          <line x1="${s1.x + 48}" y1="${s1.y}" x2="${s2.x - 52}" y2="${s2.y}" stroke="#0f766e" stroke-width="3" marker-end="url(#chip-arr)"/>
+          <rect x="${mx - 34}" y="${my - 20}" width="68" height="18" rx="5" fill="#ffffff" stroke="#0f766e"/>
+          <text x="${mx}" y="${my - 8}" text-anchor="middle" fill="#0f766e" font-size="10" font-weight="800" font-family="ui-monospace, monospace">${e.label}</text>
+        </g>
+      `;
+    }).join("")}
+
+    <!-- State Nodes Inside Die -->
+    ${c.states.map(st => `
+      <g transform="translate(${st.x}, ${st.y})">
+        <rect x="-50" y="-24" width="100" height="48" rx="24" fill="#ffffff" stroke="${st.color}" stroke-width="3"/>
+        <text x="0" y="5" text-anchor="middle" fill="#131c26" font-size="13" font-weight="900" font-family="ui-monospace, monospace">${st.id}</text>
+      </g>
+    `).join("")}
+
+    <!-- Forbidden Mutation Banner Inside Die -->
+    <rect x="382" y="432" width="446" height="32" rx="10" fill="#fff1f2" stroke="#fda4af" stroke-width="1.5"/>
+    <text x="605" y="452" text-anchor="middle" fill="#be123c" font-size="11.5" font-weight="800">&#x2717; ${c.forbiddenArc}</text>
+
+    <!-- Right Outbound Events & Drift Taps -->
+    <text x="1055" y="188" text-anchor="middle" fill="#b45309" font-size="11.5" font-weight="900" letter-spacing="1">OUTBOUND EMITS &amp; TAPS</text>
+    ${c.outPorts.map((op, idx) => {
+      const py = 245 + idx * 92;
+      const color = op.ok ? "#d97706" : "#e11d48";
+      return `
+        <g>
+          <circle cx="870" cy="${py}" r="6" fill="${color}"/>
+          <line x1="870" y1="${py}" x2="922" y2="${py}" stroke="${color}" stroke-width="4" class="${op.ok ? '' : 'metro-active-dash'}"/>
+          <rect x="922" y="${py - 26}" width="275" height="54" rx="12" fill="${op.ok ? '#ffffff' : '#fff1f2'}" stroke="${color}" stroke-width="2.2"/>
+          <text x="938" y="${py - 4}" fill="${op.ok ? '#131c26' : '#be123c'}" font-size="12" font-weight="800" font-family="ui-monospace, monospace">${op.name}</text>
+          <text x="938" y="${py + 14}" fill="#52606d" font-size="10.5" font-weight="600">${op.desc}</text>
+        </g>
+      `;
+    }).join("")}
+  `;
+}
+
+// ============================================================================
+// MINI COUPLING MATRIX (DSM) WITH BRUSHING & LINKING
+// ============================================================================
+function renderMiniDsm() {
+  const zones = [
+    { id: "identity", short: "ID" },
+    { id: "checkout", short: "CHK" },
+    { id: "billing", short: "BIL" },
+    { id: "platform", short: "PLT" }
+  ];
+  const grid = document.getElementById("miniDsmGrid");
+  let html = `<div class="p-1 text-[#64748b] font-bold">From\\To</div>` +
+    zones.map(z => `<div class="p-1 font-extrabold text-[#131c26]">${z.short}</div>`).join("");
+
+  zones.forEach(r => {
+    html += `<div class="p-1 font-extrabold text-[#131c26] text-left">${r.short}</div>`;
+    zones.forEach(c => {
+      const matching = METRO_TRACKS.filter(t => t.fromZone === r.id && t.toZone === c.id);
+      const hasDrift = matching.some(t => t.id === "t_sql_drift");
+      if (!matching.length) {
+        html += `<div class="p-1 rounded bg-[#faf8f5] text-slate-300">&middot;</div>`;
+      } else {
+        const cls = hasDrift
+          ? "bg-rose-100 text-rose-800 border-rose-400 font-extrabold"
+          : (r.id === c.id ? "bg-slate-100 text-slate-700 border-slate-300 font-bold" : "bg-teal-50 text-teal-800 border-teal-400 font-extrabold");
+        html += `<div onmouseenter="brushMatrix('${r.id}','${c.id}')" onmouseleave="brushMatrix(null,null)"
+                      class="cursor-pointer p-1 rounded border ${cls}" title="${r.id} -> ${c.id}: ${matching.length} track(s)">
+                   ${matching.length}${hasDrift ? '!' : ''}
+                 </div>`;
+      }
+    });
+  });
+  grid.innerHTML = html;
+}
+
+function brushMatrix(fromZ, toZ) {
+  if (zoomLevel !== 2) return;
+  brushedPair = fromZ ? { from: fromZ, to: toZ } : null;
+  renderLevel2Metro();
+}
+
+// Ctrl/Cmd + Wheel cycles Semantic Zoom smoothly!
+window.addEventListener("wheel", (ev) => {
+  if (!ev.ctrlKey && !ev.metaKey) return;
+  ev.preventDefault();
+  if (ev.deltaY < -15 && zoomLevel < 3) setZoomLevel(zoomLevel + 1);
+  else if (ev.deltaY > 15 && zoomLevel > 1) setZoomLevel(zoomLevel - 1);
+}, { passive: false });
+
+window.addEventListener("DOMContentLoaded", () => {
+  document.body.setAttribute("data-fb-view-key", "blueprint_L2");
+  document.body.setAttribute("data-fb-view-label", "Alt C Blueprint → L2 Metro Relationship Map");
+  renderMiniDsm();
+  renderStage();
+});
+</script>
+<script src="../feedback-widget.js"></script>
+</body>
+</html>
